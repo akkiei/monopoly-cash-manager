@@ -31,7 +31,7 @@ const Homepage = () => {
         </div>
 
         <p className="text-green-200 text-center mt-8 text-sm max-w-xs">
-          Create Game to start a new server, or Start Game for to join an
+          <b>Create Game</b> to start a new server, or <br /> <b>Join Game</b> to join an
           existing game.
         </p>
       </div>

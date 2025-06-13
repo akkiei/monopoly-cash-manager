@@ -3,16 +3,38 @@
 
 import Link from "next/link";
 import React, { useState } from "react";
+import { CreateGameAPI } from "@/api"; // Adjust the import path as necessary
 
+import { useRouter } from "next/navigation"; // Use next/navigation for client-side navigation
 const CreateGame: React.FC = () => {
   const [hostName, setHostName] = useState("");
   const [startingCash, setStartingCash] = useState("");
-
-  const handleSubmit = (event: React.FormEvent) => {
+  const router = useRouter();
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    // Handle form submission logic here
-    console.log("Host Name:", hostName);
-    console.log("Starting Cash:", startingCash);
+    if (validateForm()) {
+      try {
+        console.log("Host Name:", hostName);
+        console.log("Starting Cash:", startingCash);
+        const response = await CreateGameAPI(hostName, Number(startingCash));
+        console.log("API Response:", response);
+        router.push("/room");
+      } catch (error) {
+        console.error("Error creating game:", error);
+      }
+    }
+  };
+
+  const validateForm = () => {
+    if (!hostName || !startingCash) {
+      alert("Please fill in all fields.");
+      return false;
+    }
+    if (isNaN(Number(startingCash)) || Number(startingCash) <= 0) {
+      alert("Starting cash must be a positive number.");
+      return false;
+    }
+    return true;
   };
 
   return (
@@ -49,7 +71,7 @@ const CreateGame: React.FC = () => {
               required
             />
           </div>
-          <Link href="/room">
+          <Link href="/room" onClick={handleSubmit} className="w-full">
             <button
               type="submit"
               className="p-2 bg-blue-500 text-white rounded-md hover:bg-blue-600"

@@ -1,0 +1,35 @@
+import { createClient } from "@/utils/supabase/client";
+
+export async function joinGame(
+  name: string,
+  color: string,
+  unique_game_id: string
+) {
+  const { data: gameData, error: gameError } = await createClient()
+    .from("game")
+    .select()
+    .eq("unique_game_id", unique_game_id)
+    .single();
+  if (gameError) {
+    console.error("Error getting game details:", gameError);
+    throw new Error("Failed to get game");
+  }
+
+  const { data, error } = await createClient()
+    .from("player")
+    .insert({
+      name,
+      color,
+      game_id: gameData.id,
+      is_host: false,
+      is_active: true,
+      balance: gameData.starting_money,
+    })
+    .select()
+    .single();
+  if (error) {
+    console.error("Error joining game:", error);
+    throw new Error("Failed to join game");
+  }
+  return data;
+}

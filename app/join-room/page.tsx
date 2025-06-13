@@ -3,25 +3,34 @@
 
 import React, { useState } from "react";
 import { Heart } from "lucide-react";
-import Link from "next/link";
-
+import { useRouter } from "next/navigation";
+import { joinGame } from "@/api/joinGame";
 const JoinRoom: React.FC = () => {
   const [gameId, setGameId] = useState("");
   const [playerName, setPlayerName] = useState("");
   const [playerColor, setPlayerColor] = useState("");
 
+  const router = useRouter();
   const handleGameIdChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value.replace(/\s+/g, ""); // Remove existing spaces
     const formattedValue = value.split("").join(" "); // Add spaces between digits
     setGameId(formattedValue);
   };
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     // Handle form submission logic here
     console.log("Game ID:", gameId.replace(/\s+/g, "")); // Remove spaces for actual submission
     console.log("Player Name:", playerName);
     console.log("Player Color:", playerColor);
+
+    const result = await joinGame(
+      playerName,
+      playerColor,
+      gameId.replace(/\s+/g, "")
+    ); // Remove spaces for actual submission
+    console.log("Join Game Result:", result);
+    router.push("/waiting-room");
   };
 
   return (
@@ -49,7 +58,7 @@ const JoinRoom: React.FC = () => {
                 onChange={handleGameIdChange}
                 placeholder="# 1 2 3 4"
                 maxLength={7}
-                pattern="\d \d \d \d"
+                pattern="[a-zA-Z0-9 ]*" // Accept alphanumeric characters and spaces
                 inputMode="numeric"
                 className="w-full p-2 border border-gray-300 rounded-md text-center text-white bg-gray-800"
                 required
@@ -89,26 +98,23 @@ const JoinRoom: React.FC = () => {
                 required
               >
                 <option value="">Select a color</option>
-                <option value="red">Red</option>
                 <option value="blue">Blue</option>
                 <option value="green">Green</option>
-                <option value="yellow">Yellow</option>
                 <option value="purple">Purple</option>
                 <option value="orange">Orange</option>
                 <option value="pink">Pink</option>
                 <option value="brown">Brown</option>
                 <option value="black">Black</option>
-                <option value="white">White</option>
               </select>
             </div>
-            <Link href="/waiting-room">
-              <button
-                type="submit"
-                className="w-full flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white py-4 px-6 rounded-2xl text-lg font-semibold transition-all transform active:scale-95 shadow-xl"
-              >
-                Join Game
-              </button>
-            </Link>
+            {/* <Link href="/waiting-room"> */}
+            <button
+              type="submit"
+              className="w-full flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white py-4 px-6 rounded-2xl text-lg font-semibold transition-all transform active:scale-95 shadow-xl"
+            >
+              Join Game
+            </button>
+            {/* </Link> */}
           </form>
         </div>
       </div>
