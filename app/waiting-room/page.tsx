@@ -48,7 +48,7 @@ const WaitingRoomContent: React.FC = () => {
             event: "*",
             schema: "public",
             table: "game",
-            filter: `id=eq.${gameId}`,
+            filter: `id=eq.${parseInt(gameId)}`,
           },
           (game: any) => {
             console.log("Game status changed:", game);
@@ -64,7 +64,7 @@ const WaitingRoomContent: React.FC = () => {
           if (status === "SUBSCRIBED") {
             console.log("game-status Subscription successful");
           } else {
-            console.error("game-status Subscription error:", err);
+            if (err) console.error("game-status Subscription error:", err);
           }
         });
 

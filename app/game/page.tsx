@@ -15,13 +15,13 @@ import { IPlayer } from "../room/page";
 const RoomPageContent: React.FC = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const gameId = searchParams.get("gameId");
+  const gameId = searchParams.get("gameId") || "";
   const hostName = searchParams.get("hostName");
   const startingCash = searchParams.get("startingCash");
   const currentPlayerName = searchParams.get("playerName");
   const playerId = searchParams.get("playerId");
 
-  const [isHost, setIsHost] = useState(false);
+  const [isHost, setIsHost] = useState(null);
   const [players, setPlayers] = useState<IPlayer[]>([]);
   const [playerName] = useState(currentPlayerName);
   const [balance, setBalance] = useState<number>();
@@ -68,13 +68,14 @@ const RoomPageContent: React.FC = () => {
           (player: any) => {
             console.log("Player cash status updated:", player.new);
             setBalance(player.new?.balance || 0);
+            fetchPlayers(parseInt(gameId));
           }
         )
         .subscribe((status: string, err: any) => {
           if (status === "SUBSCRIBED") {
             console.log("Subscription successful");
           } else {
-            console.error("Subscription error:", err);
+            if (err) console.error("Subscription error:", err);
           }
         });
 
@@ -93,19 +94,19 @@ const RoomPageContent: React.FC = () => {
 
   const fetchPlayers = async (gameId: number) => {
     const result = await getPlayersInGame(gameId);
+    console.log("result of fetch players", result);
     setPlayers(result);
   };
 
   useEffect(() => {
     if (gameId && playerId) {
       checkIfUserIsHost(parseInt(gameId), parseInt(playerId));
-      fetchPlayers(parseInt(gameId));
     }
   }, [gameId, playerId]);
 
-  const handleSendMoney = () => {
-    setShowSendMoneyModal(true);
-  };
+  useEffect(() => {
+    if (gameId) fetchPlayers(parseInt(gameId));
+  }, [gameId]);
 
   const handleViewTransactions = (trx: any) => {
     setShowViewTransactionsModal(true);
@@ -125,30 +126,34 @@ const RoomPageContent: React.FC = () => {
         setTimeout(() => setSnackbarMessage(""), 3000);
         return;
       }
-      const response = await transferMoney(
+      await transferMoney(
         parseInt(gameId),
         recipient,
         sender,
         amount,
         description
       );
-      console.log("Transfer response:", response);
-      setSnackbarMessage("Money sent!");
-      setTimeout(() => setSnackbarMessage(""), 3000);
+      const recipientName = players.find((p) => p.id === recipient)?.name;
+      updateCashBalance(parseInt(gameId), sender);
+      setSnackbarMessage(`$${amount} sent to ${recipientName}.`);
+
+      setTimeout(() => setSnackbarMessage(""), 5000);
     };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-800 via-green-700 to-emerald-900 flex flex-col">
-      {isHost ? (
+      {isHost === true ? (
         <HostUI
           gameId={gameId}
+          playerName={playerName || ""}
           balance={balance}
           onViewTransactions={handleViewTransactions}
           setShowModal={setShowSendMoneyModal}
           setShowViewTransactionsModal={setShowViewTransactionsModal}
         />
-      ) : (
+      ) : isHost === false ? (
         <PlayerUI
+          hostName={hostName}
           gameId={gameId}
           playerId={playerId}
           playerName={playerName}
@@ -157,6 +162,11 @@ const RoomPageContent: React.FC = () => {
           setShowModal={setShowSendMoneyModal}
           setShowViewTransactionsModal={setShowViewTransactionsModal}
         />
+      ) : (
+        <div className="flex flex-col items-center justify-center h-full">
+          <h1 className="text-4xl font-bold text-white mb-4">Loading...</h1>
+          <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-white"></div>
+        </div>
       )}
 
       {showSendMoneyModal && (
@@ -180,7 +190,7 @@ const RoomPageContent: React.FC = () => {
       )}
 
       {snackbarMessage && (
-        <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-green-600 text-white py-2 px-4 rounded-md shadow-lg">
+        <div className="fixed bottom-20 left-1/2 transform -translate-x-1/2 bg-blue-600 text-white py-2 px-4 rounded-md shadow-lg">
           {snackbarMessage}
         </div>
       )}

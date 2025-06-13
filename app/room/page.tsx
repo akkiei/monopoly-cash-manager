@@ -91,7 +91,7 @@ const CreateRoomContent: React.FC = () => {
             filter: `game_id=eq.${gameData?.id}`,
           },
           (players: any) => {
-            console.log("Players changed:", players);
+            console.log("Players joined:", players);
             fetchPlayersInLobby();
           }
         )

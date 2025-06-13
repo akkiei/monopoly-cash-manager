@@ -8,6 +8,7 @@ import { Heart } from "lucide-react";
 import { getPlayerTransactions } from "@/api/inGame";
 
 interface PlayerUIProps {
+  hostName: string | null;
   gameId: string | null;
   playerId: string | null;
   playerName: string | null;
@@ -18,6 +19,7 @@ interface PlayerUIProps {
   setShowViewTransactionsModal: (show: boolean) => void;
 }
 const PlayerPage: React.FC<PlayerUIProps> = ({
+  hostName,
   gameId,
   playerId,
   playerName,
@@ -69,10 +71,13 @@ const PlayerPage: React.FC<PlayerUIProps> = ({
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-800 via-green-700 to-emerald-900 flex flex-col">
       <div className="flex-1 flex flex-col justify-center items-center px-6 py-8">
-        <div className="text-center mb-16">
-          <h1 className="text-4xl md:text-6xl font-bold text-white mb-4 drop-shadow-lg leading-tight">
+        <div className="text-center mb-20">
+          <h1 className="text-5xl md:text-6xl font-bold text-white mb-4 drop-shadow-lg leading-tight capitalize">
             {currentPlayerName}
           </h1>
+          <h2 className="text-xl md:text-2xl font-semibold text-green-100">
+            Host: {hostName}
+          </h2>
           <h2 className="text-xl md:text-2xl font-semibold text-green-100">
             Balance: ${currentBalance}
           </h2>

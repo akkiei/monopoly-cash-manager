@@ -41,10 +41,6 @@ export async function transferMoney(
     to_player_id: toPlayerId,
   });
   if (error) console.error(error);
-  else {
-    console.log("trx :: ", data);
-    return data;
-  }
 }
 
 export async function getAllTransactions(gameId: number) {
