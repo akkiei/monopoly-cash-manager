@@ -6,12 +6,12 @@ import { X } from "lucide-react";
 import { IPlayer } from "../room/page";
 
 interface SendMoneyModalProps {
-  senderName: string;
-  senderId: number;
+  senderName: string | null;
+  senderId: number | null;
   players: IPlayer[] | undefined;
   onClose: () => void;
   onSend: (
-    sender: number,
+    sender: number | null,
     recipient: number,
     amount: number,
     description: string

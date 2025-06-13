@@ -33,7 +33,7 @@ const ViewTransactionsModal: React.FC<ViewTransactionsModalProps> = ({
 }) => {
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-opacity-50 backdrop-blur-sm">
-      <div className="bg-white rounded-lg shadow-lg w-full max-w-md max-h-[70vh] overflow-y-auto">
+      <div className="bg-white rounded-lg shadow-lg w-full max-w-md max-h-[70vh] overflow-y-auto min-h-[30vh]">
         {/* Sticky header */}
         <div className="sticky top-0 bg-white z-10 flex justify-between items-center py-5 px-6 ">
           <h2 className="text-xl font-bold">All Transactions</h2>

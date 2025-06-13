@@ -10,8 +10,8 @@ import { getPlayerTransactions } from "@/api/inGame";
 interface PlayerUIProps {
   gameId: string | null;
   playerId: string | null;
-  playerName: string;
-  balance: number;
+  playerName: string | null;
+  balance: number | undefined;
   // onSendMoney: () => void;
   onViewTransactions: (trx: any) => void;
   setShowModal: (show: boolean) => void;
