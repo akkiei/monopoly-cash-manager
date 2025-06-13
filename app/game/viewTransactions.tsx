@@ -4,25 +4,38 @@
 import React from "react";
 import { X } from "lucide-react";
 
+interface Player {
+  name: string;
+}
+
 interface Transaction {
-  playerName: string;
+  id: number;
+  created_at: string;
+  game_id: number;
+  from_player_id: number;
+  to_player_id: number;
   amount: number;
-  color: string;
+  description: string | null;
+  from_player: Player;
+  to_player: Player;
 }
 
 interface ViewTransactionsModalProps {
   transactions: Transaction[];
   onClose: () => void;
+  currentPlayerId: number;
 }
 
 const ViewTransactionsModal: React.FC<ViewTransactionsModalProps> = ({
   transactions,
   onClose,
+  currentPlayerId,
 }) => {
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-opacity-50 backdrop-blur-sm">
-      <div className="bg-white p-6 rounded-lg shadow-lg w-full max-w-md">
-        <div className="flex justify-between items-center mb-4">
+      <div className="bg-white rounded-lg shadow-lg w-full max-w-md max-h-[70vh] overflow-y-auto">
+        {/* Sticky header */}
+        <div className="sticky top-0 bg-white z-10 flex justify-between items-center py-5 px-6 ">
           <h2 className="text-xl font-bold">All Transactions</h2>
           <button
             onClick={onClose}
@@ -31,27 +44,41 @@ const ViewTransactionsModal: React.FC<ViewTransactionsModalProps> = ({
             <X size={24} />
           </button>
         </div>
-        <ul className="space-y-2">
-          {transactions.map((transaction, index) => (
-            <li key={index} className="flex justify-between items-center">
-              <span style={{ color: transaction.color }}>
-                {transaction.playerName}
-              </span>
-              <span
-                className={
-                  transaction.amount < 0 ? "text-red-500" : "text-green-500"
-                }
-              >
-                {transaction.amount < 0
-                  ? `-$${Math.abs(transaction.amount).toFixed(2)}`
-                  : `+$${transaction.amount.toFixed(2)}`}
-              </span>
-            </li>
-          ))}
+        {/* Add margin to prevent overlap */}
+        <ul className="space-y-2 px-6">
+          {transactions.length > 0 ? (
+            transactions.map((transaction, index) => (
+              <li key={index} className="flex justify-between items-center">
+                <span>
+                  {transaction.from_player_id === currentPlayerId ? (
+                    <span style={{ color: "black" }}>
+                      {transaction.to_player.name}
+                    </span>
+                  ) : (
+                    <span style={{ color: "black" }}>
+                      {transaction.from_player.name}
+                    </span>
+                  )}
+                </span>
+                <span
+                  className={
+                    transaction.to_player_id === currentPlayerId
+                      ? "text-red-500"
+                      : "text-green-500"
+                  }
+                >
+                  {transaction.to_player_id === currentPlayerId
+                    ? `-$${Math.abs(transaction.amount)}`
+                    : `+$${transaction.amount}`}
+                </span>
+              </li>
+            ))
+          ) : (
+            <li>No transactions found</li>
+          )}
         </ul>
       </div>
     </div>
   );
 };
-
 export default ViewTransactionsModal;

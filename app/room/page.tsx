@@ -1,19 +1,23 @@
 "use client";
 
-import { getGameRoomById, getPlayersInLobby } from "@/api/createGame";
+import {
+  getGameRoomByRoomId,
+  getPlayersInLobby,
+  updateGameStatus,
+} from "@/api/createGame";
 import React, { useEffect, useState } from "react";
 import { FaUsers, FaGamepad } from "react-icons/fa";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 
-interface IGameData {
+export interface IGameData {
   id: number;
   host_name: string;
   starting_money: number;
   unique_game_id: string;
 }
 
-interface IPlayer {
+export interface IPlayer {
   id: number;
   name: string;
   game_id: number;
@@ -24,6 +28,12 @@ interface IPlayer {
 }
 
 const CreateRoom: React.FC = () => {
+  const searchParams = useSearchParams();
+  const gameIdFromParams = searchParams.get("gameId");
+  const hostName = searchParams.get("hostName") || "HostName";
+  const startingCash = searchParams.get("startingCash") || "1500";
+  const playerName = searchParams.get("playerName") || "Player";
+  const playerId = searchParams.get("playerId") || "1";
   const [gameId, setGameId] = useState("");
   const [gameData, setGameData] = useState<IGameData>();
   const [playersInLobby, setPlayersInLobby] = useState<IPlayer[]>([]);
@@ -31,7 +41,25 @@ const CreateRoom: React.FC = () => {
   const router = useRouter();
 
   const handleStartGame = async () => {
-    router.push("/game");
+    // update game status to true
+    if (!gameData?.id) {
+      console.error("Game Data ID is undefined, cannot start game.");
+      return;
+    }
+    if (await updateGameStatus(gameData.id))
+      router.push(
+        "/game" +
+          "?gameId=" +
+          gameIdFromParams +
+          "&hostName=" +
+          hostName +
+          "&startingCash=" +
+          startingCash +
+          "&playerName=" +
+          playerName +
+          "&playerId=" +
+          playerId
+      );
   };
 
   const fetchPlayersInLobby = async () => {
@@ -102,7 +130,7 @@ const CreateRoom: React.FC = () => {
     console.log("Game ID from localStorage:", storedGameId);
     setGameId(storedGameId);
 
-    const data = await getGameRoomById(storedGameId);
+    const data = await getGameRoomByRoomId(storedGameId);
     console.log("Game Data fetched:", data);
     setGameData(data);
   };

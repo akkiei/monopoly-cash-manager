@@ -3,14 +3,24 @@
 
 import React, { useState } from "react";
 import { X } from "lucide-react";
+import { IPlayer } from "../room/page";
 
 interface SendMoneyModalProps {
-  players: { name: string }[];
+  senderName: string;
+  senderId: number;
+  players: IPlayer[] | undefined;
   onClose: () => void;
-  onSend: (recipient: string, amount: number, description: string) => void;
+  onSend: (
+    sender: number,
+    recipient: number,
+    amount: number,
+    description: string
+  ) => void;
 }
 
 const SendMoneyModal: React.FC<SendMoneyModalProps> = ({
+  senderName,
+  senderId,
   players,
   onClose,
   onSend,
@@ -20,8 +30,15 @@ const SendMoneyModal: React.FC<SendMoneyModalProps> = ({
   const [description, setDescription] = useState("");
 
   const handleSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
-    onSend(recipient, parseFloat(amount), description);
+    // event.preventDefault();
+    console.log("Sending money:", {
+      senderId,
+      recipient,
+      amount: parseFloat(amount),
+      description,
+    });
+
+    onSend(senderId, parseInt(recipient), parseInt(amount), description);
     onClose();
   };
 
@@ -53,11 +70,15 @@ const SendMoneyModal: React.FC<SendMoneyModalProps> = ({
               required
             >
               <option value="">Select a recipient</option>
-              {players.map((player, index) => (
-                <option key={index} value={player.name}>
-                  {player.name}
-                </option>
-              ))}
+              {players?.map((player, index) => {
+                if (player.id === senderId) return null;
+                if (!player.name || player.name.trim() === "") return null;
+                return (
+                  <option key={index} value={player.id}>
+                    {player.name}
+                  </option>
+                );
+              })}
             </select>
           </div>
           <div>

@@ -1,29 +1,33 @@
 // monopoly-cash-manager/app/player/page.tsx
 "use client"; // Add this line at the top
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import SendMoneyButton from "@/components/game/sendMoney";
 import ViewTransactionsButton from "@/components/game/listTransactions";
 import { Heart } from "lucide-react";
+import { getPlayerTransactions } from "@/api/inGame";
 
 interface PlayerUIProps {
+  gameId: string | null;
+  playerId: string | null;
   playerName: string;
   balance: number;
-  onSendMoney: () => void;
-  onViewTransactions: () => void;
+  // onSendMoney: () => void;
+  onViewTransactions: (trx: any) => void;
   setShowModal: (show: boolean) => void;
   setShowViewTransactionsModal: (show: boolean) => void;
 }
 const PlayerPage: React.FC<PlayerUIProps> = ({
+  gameId,
+  playerId,
   playerName,
   balance,
-  onSendMoney,
   onViewTransactions,
   setShowModal,
   setShowViewTransactionsModal,
 }) => {
   const [currentPlayerName] = useState(playerName ?? "Player1");
-  const [currentBalance] = useState(balance ?? 1500.0);
+  const [currentBalance, setCurrentBalance] = useState(balance);
 
   const handleSendMoney = () => {
     setShowModal(true);
@@ -32,9 +36,31 @@ const PlayerPage: React.FC<PlayerUIProps> = ({
     // setShowModal(false);
   };
 
-  const handleViewTransactions = () => {
-    setShowViewTransactionsModal(true);
+  useEffect(() => {
+    // Update the current balance whenever the balance prop changes
+    setCurrentBalance(balance);
+  }, [balance]);
 
+  const getTransactions = async () => {
+    if (gameId && playerId) {
+      const transactions = await getPlayerTransactions(
+        parseInt(gameId),
+        parseInt(playerId)
+      );
+      if (transactions) {
+        console.log("Transactions fetched successfully:", transactions);
+        return transactions;
+      } else {
+        console.error("Failed to fetch transactions");
+        return []; // Return an empty array if no transactions found
+      }
+    }
+  };
+
+  const handleViewTransactions = async () => {
+    setShowViewTransactionsModal(true);
+    const transactions = await getTransactions();
+    onViewTransactions(transactions);
     // Handle view transactions logic here
     console.log("View Transactions button clicked");
     // setShowViewTransactionsModal(false);
@@ -48,7 +74,7 @@ const PlayerPage: React.FC<PlayerUIProps> = ({
             {currentPlayerName}
           </h1>
           <h2 className="text-xl md:text-2xl font-semibold text-green-100">
-            Balance: ${currentBalance.toFixed(2)}
+            Balance: ${currentBalance}
           </h2>
         </div>
 

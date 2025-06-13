@@ -1,33 +1,49 @@
 // monopoly-cash-manager/app/banker/page.tsx
 "use client"; // Add this line at the top
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import PlayerList from "@/components/game/playerList";
 import SendMoneyButton from "@/components/game/sendMoney";
 import ViewTransactionsButton from "@/components/game/listTransactions";
 import { Heart } from "lucide-react";
+import { getPlayersInLobby } from "@/api/createGame";
+import { IPlayer } from "../room/page";
+import { getAllTransactions } from "@/api/inGame";
 
 interface HostUIProps {
-  players: { name: string; money: number }[];
-  onSendMoney: () => void;
-  onViewTransactions: () => void;
+  gameId: string | null;
+  balance?: number;
+  // onSendMoney: () => void;
+  onViewTransactions: (trx: any) => void;
   setShowModal: (show: boolean) => void;
   setShowViewTransactionsModal: (show: boolean) => void;
 }
 const BankerPage: React.FC<HostUIProps> = ({
-  players,
-  onSendMoney,
+  gameId,
+  balance = 0,
+  // onSendMoney,
   onViewTransactions,
   setShowModal,
   setShowViewTransactionsModal,
 }) => {
-  const [playersList] = useState(
-    players ?? [
-      { name: "Player1", money: 1500.0 },
-      { name: "Player2", money: 2000.0 },
-      { name: "Player3", money: 1800.0 },
-    ]
-  );
+  const [playersList, setPlayersList] = useState<IPlayer[]>();
+
+  const fetchActivePlayers = async () => {
+    try {
+      if (!gameId) {
+        console.error("Game ID is undefined");
+        return;
+      }
+      const result = await getPlayersInLobby(parseInt(gameId));
+      setPlayersList(result);
+    } catch (error) {
+      console.error("Error fetching players:", error);
+    }
+  };
+
+  useEffect(() => {
+    fetchActivePlayers();
+  }, []);
 
   const handleSendMoney = () => {
     setShowModal(true);
@@ -36,8 +52,23 @@ const BankerPage: React.FC<HostUIProps> = ({
     // setShowModal(false);
   };
 
-  const handleViewTransactions = () => {
+  const getTransactions = async () => {
+    if (gameId) {
+      const transactions = await getAllTransactions(parseInt(gameId));
+      if (transactions) {
+        console.log("Transactions fetched successfully:", transactions);
+        return transactions;
+      } else {
+        console.error("Failed to fetch transactions");
+        return []; // Return an empty array if no transactions found
+      }
+    }
+  };
+
+  const handleViewTransactions = async () => {
     setShowViewTransactionsModal(true);
+    const transactions = await getTransactions();
+    onViewTransactions(transactions);
     // Handle view transactions logic here
     console.log("View Transactions button clicked");
     // setShowViewTransactionsModal(false);
@@ -50,6 +81,9 @@ const BankerPage: React.FC<HostUIProps> = ({
           <h1 className="text-4xl md:text-6xl font-bold text-white mb-4 drop-shadow-lg leading-tight">
             Banker Dashboard
           </h1>
+          <h2 className="text-xl md:text-2xl font-semibold text-green-100">
+            Balance: ${balance}
+          </h2>
         </div>
 
         <PlayerList players={playersList} />

@@ -1,84 +1,186 @@
 // monopoly-cash-manager/app/room/page.tsx
 "use client"; // Add this line at the top
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, use } from "react";
 import HostUI from "./host";
 import PlayerUI from "./player";
 import { Heart } from "lucide-react";
 import SendMoneyModal from "./sendMoneyModal";
 import ViewTransactionsModal from "./viewTransactions";
+import { useRouter, useSearchParams } from "next/navigation";
+import { getPlayerData, transferMoney } from "@/api/inGame";
+import { getPlayersInGame, getPlayersInLobby } from "@/api/createGame";
+import { IPlayer } from "../room/page";
+import { createClient } from "@/utils/supabase/client";
 
 const RoomPage: React.FC = () => {
-  const [isHost, setIsHost] = useState(false); // This should be fetched from the database
-  const [players, setPlayers] = useState([
-    { name: "Player1", money: 1500.0, color: "red" },
-    { name: "Player2", money: 2000.0, color: "blue" },
-    { name: "Player3", money: 1800.0, color: "green" },
-    { name: "Player4", money: 1700.0, color: "yellow" },
-    { name: "Player5", money: 1600.0, color: "purple" },
-    { name: "Player6", money: 1500.0, color: "orange" },
-    { name: "Player7", money: 1400.0, color: "pink" },
-    { name: "Player8", money: 1300.0, color: "teal" },
-  ]);
-  const [playerName] = useState("Player1");
-  const [balance] = useState(1500.0);
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const gameId = searchParams.get("gameId"); // ;
+  const hostName = searchParams.get("hostName") || "HostName";
+  const startingCash = searchParams.get("startingCash") || "0";
+  const currentPlayerName = searchParams.get("playerName") || "Player1";
+  const playerId = searchParams.get("playerId") || "1";
+
+  const [isHost, setIsHost] = useState(false);
+  const [players, setPlayers] = useState<IPlayer[] | undefined>();
+  const [playerName] = useState(currentPlayerName);
+  const [balance, setBalance] = useState<number>(parseInt(startingCash));
 
   const [showSendMoneyModal, setShowSendMoneyModal] = useState(false);
   const [showViewTransactionsModal, setShowViewTransactionsModal] =
     useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState("");
-  const [transactions] = useState([
-    { playerName: "Player1", amount: -50.0, color: "red" },
-    { playerName: "Player2", amount: 100.0, color: "blue" },
-    { playerName: "Player3", amount: -20.0, color: "green" },
-    { playerName: "Player4", amount: 30.0, color: "yellow" },
-    { playerName: "Player5", amount: -10.0, color: "purple" },
-    { playerName: "Player6", amount: 50.0, color: "orange" },
-    { playerName: "Player7", amount: -70.0, color: "pink" },
-    { playerName: "Player8", amount: 90.0, color: "teal" },
-  ]);
+  const [transactions, setTransactions] = useState([]);
+
+  const checkIfUserIsHost = async (gameId: number, playerId: number) => {
+    // Check if the current user is the host
+    const result = await getPlayerData(gameId, playerId);
+    if (result && result.is_host) {
+      setIsHost(true);
+    } else {
+      setIsHost(false);
+    }
+  };
+
+  const updateCashBalance = async (gameId: number, playerId: number) => {
+    // Fetch the player's data to get the current balance
+    const playerData = await getPlayerData(gameId, playerId);
+    if (playerData) {
+      setBalance(playerData.balance);
+    } else {
+      console.error("Error fetching player data");
+    }
+  };
+
+  useEffect(() => {
+    if (gameId && playerId) {
+      updateCashBalance(parseInt(gameId), parseInt(playerId));
+    }
+  }, [gameId, playerId]);
+
+  useEffect(() => {
+    const checkCashStatus = async () => {
+      let channel: any;
+      const supabase = createClient();
+
+      if (gameId) {
+        console.log("Subscribing to player-cash-status channel...", playerId);
+        channel = supabase
+          .channel("player-cash-status")
+          .on(
+            "postgres_changes",
+            {
+              event: "*",
+              schema: "public",
+              table: "player",
+              filter: `id=eq.${playerId}`,
+            },
+            (player: any) => {
+              console.log("checkCashStatus changed:", player);
+              if (player.new && player.new?.balance === 0) {
+                console.log("Player has no cash left.");
+              } else {
+                console.log("Player cash status updated:", player.new);
+                setBalance(player.new.balance);
+              }
+            }
+          )
+          .subscribe((status: string, err: any) => {
+            if (status === "SUBSCRIBED") {
+              console.log("checkCashStatus Subscription successful");
+            } else {
+              console.error("checkCashStatus Subscription error:", err);
+            }
+          });
+
+        console.log(
+          "Subscription for checkCashStatus channel initialized:",
+          channel
+        );
+      }
+      return () => {
+        if (channel) {
+          console.log("Removing Supabase channel...");
+          supabase.removeChannel(channel);
+        }
+      };
+    };
+
+    checkCashStatus();
+  }, []);
+
+  const fetchPlayers = async (gameId: number) => {
+    // Fetch players in the game
+    const result = await getPlayersInGame(gameId);
+    if (result) {
+      setPlayers(result);
+    } else {
+      console.error("Error fetching players data");
+    }
+  };
 
   useEffect(() => {
     // Fetch the isHost value from the database and set it
-    // Example: setIsHost(fetchedIsHostValue);
-  }, []);
+    console.log("Checking if user is host...", gameId, playerId);
+    if (!gameId || !playerId) {
+      console.error("Game ID or Player ID is missing");
+      return;
+    }
+    checkIfUserIsHost(parseInt(gameId), parseInt(playerId));
+    fetchPlayers(parseInt(gameId));
+  }, [gameId, playerId]);
 
   const handleSendMoney = () => {
     setShowSendMoneyModal(true);
   };
 
-  const handleViewTransactions = () => {
+  const handleViewTransactions = (trx: any) => {
     setShowViewTransactionsModal(true);
+    setTransactions(trx);
   };
 
-  const handleSend = (
-    recipient: string,
-    amount: number,
-    description: string
-  ) => {
-    // Handle send money logic here
-    console.log("Sending money to:", recipient);
-    console.log("Amount:", amount);
-    console.log("Description:", description);
-    setSnackbarMessage("Money sent!");
-    setTimeout(() => setSnackbarMessage(""), 3000); // Hide snackbar after 3 seconds
-  };
+  const handleSend =
+    (sender: number, recipient: number, amount: number, description?: string) =>
+    async () => {
+      console.log("Sending money to:", recipient);
+      console.log("Amount:", amount);
+      console.log("Description:", description);
+      if (!gameId || !recipient || !sender || amount <= 0) {
+        setSnackbarMessage("Invalid transfer details");
+        setTimeout(() => setSnackbarMessage(""), 3000); // Hide snackbar after 3 seconds
+        return;
+      }
+      const response = await transferMoney(
+        parseInt(gameId),
+        recipient,
+        sender,
+        amount,
+        description
+      );
+      console.log("Transfer response:", response);
+      setSnackbarMessage("Money sent!");
+      setTimeout(() => setSnackbarMessage(""), 3000); // Hide snackbar after 3 seconds
+    };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-800 via-green-700 to-emerald-900 flex flex-col">
       {isHost ? (
         <HostUI
-          players={players}
-          onSendMoney={handleSendMoney}
+          gameId={gameId}
+          balance={balance}
+          // onSendMoney={handleSendMoney}
           onViewTransactions={handleViewTransactions}
           setShowModal={setShowSendMoneyModal}
           setShowViewTransactionsModal={setShowViewTransactionsModal}
         />
       ) : (
         <PlayerUI
+          gameId={gameId}
+          playerId={playerId}
           playerName={playerName}
           balance={balance}
-          onSendMoney={handleSendMoney}
+          // onSendMoney={handleSendMoney}
           onViewTransactions={handleViewTransactions}
           setShowModal={setShowSendMoneyModal}
           setShowViewTransactionsModal={setShowViewTransactionsModal}
@@ -87,9 +189,14 @@ const RoomPage: React.FC = () => {
 
       {showSendMoneyModal && (
         <SendMoneyModal
+          senderName={playerName}
+          senderId={parseInt(playerId)}
           players={players}
           onClose={() => setShowSendMoneyModal(false)}
-          onSend={handleSend}
+          onSend={
+            (sender, recipient, amount, description) =>
+              handleSend(sender, recipient, amount, description)() // Invoke the higher-order function
+          }
         />
       )}
 
@@ -97,6 +204,7 @@ const RoomPage: React.FC = () => {
         <ViewTransactionsModal
           transactions={transactions}
           onClose={() => setShowViewTransactionsModal(false)}
+          currentPlayerId={parseInt(playerId)}
         />
       )}
 

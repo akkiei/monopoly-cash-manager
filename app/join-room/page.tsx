@@ -30,7 +30,18 @@ const JoinRoom: React.FC = () => {
       gameId.replace(/\s+/g, "")
     ); // Remove spaces for actual submission
     console.log("Join Game Result:", result);
-    router.push("/waiting-room");
+    router.push(
+      "/waiting-room?gameId=" +
+        result.game_id +
+        "&hostName=" +
+        result.hostName +
+        "&startingCash=" +
+        result.balance +
+        "&playerName=" +
+        result.name +
+        "&playerId=" +
+        result.id
+    );
   };
 
   return (

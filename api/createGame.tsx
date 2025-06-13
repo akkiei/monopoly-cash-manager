@@ -32,20 +32,35 @@ export default async function CreateGameAPI(
       balance: data.starting_money,
       is_host: true,
       is_active: true,
-    });
+    })
+    .select()
+    .single();
   if (playerError) {
     console.error("Error creating player:", playerError);
     throw new Error("Failed to create player");
   }
 
+  return playerData;
+}
+
+export async function getGameRoomByRoomId(gameId: string) {
+  const { data, error } = await createClient()
+    .from("game")
+    .select("id, host_name, starting_money, unique_game_id, is_game_active")
+    .eq("unique_game_id", gameId)
+    .single();
+  if (error) {
+    console.error("Error fetching game:", error);
+    throw new Error("Failed to fetch game");
+  }
   return data;
 }
 
 export async function getGameRoomById(gameId: string) {
   const { data, error } = await createClient()
     .from("game")
-    .select("id, host_name, starting_money, unique_game_id")
-    .eq("unique_game_id", gameId)
+    .select("id, host_name, starting_money, unique_game_id, is_game_active")
+    .eq("id", gameId)
     .single();
   if (error) {
     console.error("Error fetching game:", error);
@@ -69,4 +84,33 @@ export async function getPlayersInLobby(gameId: number | undefined) {
     throw new Error("Failed to fetch players in lobby");
   }
   return data;
+}
+
+export async function getPlayersInGame(gameId: number | undefined) {
+  if (!gameId) {
+    console.error("Game ID is undefined");
+    throw new Error("Game ID is required to fetch players in lobby");
+  }
+  const { data, error } = await createClient()
+    .from("player")
+    .select("id, name, color, balance, is_host, game_id, is_active")
+    .eq("game_id", gameId)
+    .eq("is_active", true);
+  if (error) {
+    console.error("Error fetching players in lobby:", error);
+    throw new Error("Failed to fetch players in lobby");
+  }
+  return data;
+}
+
+export async function updateGameStatus(gameId: number) {
+  const { data, error } = await createClient()
+    .from("game")
+    .update({ is_game_active: true })
+    .eq("id", gameId);
+  if (error) {
+    console.error("Error updating game status:", error);
+    throw new Error("Failed to update game status");
+  }
+  return true;
 }

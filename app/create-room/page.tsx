@@ -18,7 +18,20 @@ const CreateGame: React.FC = () => {
         console.log("Starting Cash:", startingCash);
         const response = await CreateGameAPI(hostName, Number(startingCash));
         console.log("API Response:", response);
-        router.push("/room");
+        if (response)
+          router.push(
+            "/room" +
+              "?gameId=" +
+              response.game_id +
+              "&hostName=" +
+              hostName +
+              "&startingCash=" +
+              startingCash +
+              "&playerName=" +
+              hostName +
+              "&playerId=" +
+              response.id
+          );
       } catch (error) {
         console.error("Error creating game:", error);
       }

@@ -31,5 +31,18 @@ export async function joinGame(
     console.error("Error joining game:", error);
     throw new Error("Failed to join game");
   }
+  return { ...data, hostName: gameData.host_name };
+}
+
+export async function retrieveGame(game_id: number) {
+  const { data, error } = await createClient()
+    .from("game")
+    .select("*")
+    .eq("id", game_id)
+    .single();
+  if (error) {
+    console.error("Error retrieving game:", error);
+    throw new Error("Failed to retrieve game");
+  }
   return data;
 }
