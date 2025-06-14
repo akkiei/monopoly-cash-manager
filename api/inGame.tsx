@@ -43,6 +43,8 @@ export async function transferMoney(
   if (error) console.error(error);
 }
 
+export async function transferToBanker(gameId: number) {}
+
 export async function getAllTransactions(gameId: number) {
   const supabase = createClient();
 
@@ -70,7 +72,11 @@ export async function getAllTransactions(gameId: number) {
   }));
 }
 
-export async function getPlayerTransactions(gameId: number, playerId: number) {
+export async function getPlayerTransactions(
+  gameId: number,
+  playerId: number,
+  bankId: number
+) {
   const supabase = createClient();
 
   const { data, error } = await supabase
@@ -83,7 +89,9 @@ export async function getPlayerTransactions(gameId: number, playerId: number) {
     `
     )
     .eq("game_id", gameId)
-    .or(`from_player_id.eq.${playerId},to_player_id.eq.${playerId}`)
+    .or(
+      `from_player_id.eq.${playerId},to_player_id.eq.${playerId},from_player_id.eq.${bankId},to_player_id.eq.${bankId}`
+    )
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -93,7 +101,11 @@ export async function getPlayerTransactions(gameId: number, playerId: number) {
 
   return data.map((transaction) => ({
     ...transaction,
-    from_player_name: transaction.from_player?.name || "Unknown",
-    to_player_name: transaction.to_player?.name || "Unknown",
+    from_player_name:
+      transaction.from_player?.name ||
+      (transaction.from_player_id === bankId ? "Bank" : "Unknown"),
+    to_player_name:
+      transaction.to_player?.name ||
+      (transaction.to_player_id === bankId ? "Bank" : "Unknown"),
   }));
 }

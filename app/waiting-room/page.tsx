@@ -14,6 +14,7 @@ const WaitingRoomContent: React.FC = () => {
   const startingCash = searchParams.get("startingCash");
   const playerName = searchParams.get("playerName");
   const playerId = searchParams.get("playerId");
+  const bankId = searchParams.get("bankId");
   const [channel, setChannel] = useState<any>(null);
   const [gameCode, setGameCode] = useState("");
 
@@ -29,7 +30,9 @@ const WaitingRoomContent: React.FC = () => {
         "&playerName=" +
         playerName +
         "&playerId=" +
-        playerId
+        playerId +
+        "&bankId=" +
+        bankId
     );
   };
 

@@ -6,7 +6,8 @@ import { RealtimeChannel } from "@supabase/supabase-js";
 
 const PlayerList: React.FC<{
   gameId: number | null;
-}> = ({ gameId }) => {
+  bankId: number | null;
+}> = ({ gameId, bankId }) => {
   const [channel, setChannel] = useState<RealtimeChannel | null>(null);
   const [players, setPlayers] = useState<IPlayer[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -83,9 +84,19 @@ const PlayerList: React.FC<{
             } else if (status === "CHANNEL_ERROR") {
               console.error("Channel subscription error:", error);
               setError("Real-time updates unavailable");
+              setTimeout(() => {
+                console.log("Retrying subscription...");
+                setError("retrying...");
+
+                setupRealtimeSubscription();
+              }, 2000);
             } else if (status === "TIMED_OUT") {
               console.error("Channel subscription timed out");
               setError("Connection timed out");
+              setTimeout(() => {
+                console.log("Retrying subscription...");
+                setupRealtimeSubscription();
+              }, 2000);
             } else if (status === "CLOSED") {
               console.log("Channel subscription closed");
             }
@@ -95,6 +106,12 @@ const PlayerList: React.FC<{
       } catch (error) {
         console.error("Error setting up realtime subscription:", error);
         setError("Failed to setup real-time updates");
+        setTimeout(() => {
+          console.log("Retrying subscription...");
+          setError("retrying...");
+
+          setupRealtimeSubscription();
+        }, 2000);
       }
     };
 
@@ -150,19 +167,22 @@ const PlayerList: React.FC<{
 
       <ul>
         {players && players.length > 0 ? (
-          players.map((player, index) => (
-            <li
-              key={player.id || index}
-              className="flex justify-between items-center mb-2 p-2 hover:bg-gray-50 rounded"
-            >
-              <span className="font-medium">
-                {player?.name || "Unknown Player"}
-              </span>
-              <span className="font-semibold text-green-600">
-                ${(player?.balance || 0).toLocaleString()}
-              </span>
-            </li>
-          ))
+          players.map((player, index) => {
+            if (player.id == bankId) return null;
+            return (
+              <li
+                key={player.id || index}
+                className="flex justify-between items-center mb-2 p-2 hover:bg-gray-50 rounded"
+              >
+                <span className="font-medium">
+                  {player?.name || "Unknown Player"}
+                </span>
+                <span className="font-semibold text-green-600">
+                  ${(player?.balance || 0).toLocaleString()}
+                </span>
+              </li>
+            );
+          })
         ) : (
           <li className="text-center text-gray-500 py-4">
             {isLoading ? "Loading players..." : "No players in this game"}

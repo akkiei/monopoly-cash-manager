@@ -27,7 +27,7 @@ export default async function CreateGameAPI(
     .from("player")
     .insert({
       game_id: data.id,
-      name: data.host_name,
+      name: `${data.host_name} (Host)`,
       color: "red", // Default color for the host
       balance: data.starting_money,
       is_host: true,
@@ -35,12 +35,33 @@ export default async function CreateGameAPI(
     })
     .select()
     .single();
+
+  // create Bank as another player
+  const { data: bankData, error: bankError } = await createClient()
+    .from("player")
+    .insert({
+      game_id: data.id,
+      name: "Jethalal Bank ",
+      color: "black", // Default color for the host
+      balance: 20000,
+      is_host: false,
+      is_active: true,
+      is_banker: true,
+    })
+    .select()
+    .single();
+
+  if (bankError) {
+    console.error("Error creating Bank:", bankError);
+    throw new Error("Failed to create Bank");
+  }
+
   if (playerError) {
     console.error("Error creating player:", playerError);
     throw new Error("Failed to create player");
   }
 
-  return playerData;
+  return { playerData, bankData };
 }
 
 export async function getGameRoomByRoomId(gameId: string) {
@@ -95,7 +116,8 @@ export async function getPlayersInGame(gameId: number | undefined) {
     .from("player")
     .select("id, name, color, balance, is_host, game_id, is_active")
     .eq("game_id", gameId)
-    .eq("is_active", true);
+    .eq("is_active", true)
+    .order("balance", { ascending: false });
   if (error) {
     console.error("Error fetching players in lobby:", error);
     throw new Error("Failed to fetch players in lobby");

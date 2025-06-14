@@ -27,11 +27,24 @@ export async function joinGame(
     })
     .select()
     .single();
+
+  const { data: bankerData, error: bankerError } = await createClient()
+    .from("player")
+    .select("id")
+    .eq("game_id", gameData.id)
+    .eq("is_banker", true)
+    .single();
+
+  if (bankerError) {
+    console.error("Error getting banker details:", bankerError);
+    throw new Error("Failed to get banker");
+  }
+
   if (error) {
     console.error("Error joining game:", error);
     throw new Error("Failed to join game");
   }
-  return { ...data, hostName: gameData.host_name };
+  return { ...data, hostName: gameData.host_name, bank_id: bankerData.id };
 }
 
 export async function retrieveGame(game_id: number) {

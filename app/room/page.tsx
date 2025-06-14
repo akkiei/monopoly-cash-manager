@@ -34,6 +34,7 @@ const CreateRoomContent: React.FC = () => {
   const startingCash = searchParams.get("startingCash") || "1500";
   const playerName = searchParams.get("playerName") || "Player";
   const playerId = searchParams.get("playerId") || "1";
+  const bankId = searchParams.get("bankId");
   const [gameId, setGameId] = useState("");
   const [gameData, setGameData] = useState<IGameData>();
   const [playersInLobby, setPlayersInLobby] = useState<IPlayer[]>([]);
@@ -58,7 +59,9 @@ const CreateRoomContent: React.FC = () => {
           "&playerName=" +
           playerName +
           "&playerId=" +
-          playerId
+          playerId +
+          "&bankId=" +
+          bankId
       );
   };
 

@@ -33,7 +33,7 @@ const ViewTransactionsModal: React.FC<ViewTransactionsModalProps> = ({
 }) => {
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-opacity-50 backdrop-blur-sm">
-      <div className="bg-white rounded-lg shadow-lg w-full max-w-md max-h-[70vh] overflow-y-auto min-h-[30vh]">
+      <div className="bg-white rounded-lg shadow-lg w-[90vw] max-w-md max-h-[70vh] overflow-y-auto min-h-[30vh]">
         {/* Sticky header */}
         <div className="sticky top-0 bg-white z-10 flex justify-between items-center py-5 px-6 ">
           <h2 className="text-xl font-bold">All Transactions</h2>
@@ -46,6 +46,15 @@ const ViewTransactionsModal: React.FC<ViewTransactionsModalProps> = ({
         </div>
         {/* Add margin to prevent overlap */}
         <ul className="space-y-2 px-6">
+          <li className="flex justify-between items-center font-bold">
+            <span style={{ color: "black", textDecoration: "underline" }}>
+              From
+            </span>
+
+            <span style={{ color: "black", textDecoration: "underline" }}>
+              Amount
+            </span>
+          </li>
           {transactions.length > 0 ? (
             transactions.map((transaction, index) => (
               <li key={index} className="flex justify-between items-center">

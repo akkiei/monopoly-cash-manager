@@ -11,15 +11,16 @@ import { getPlayerData, transferMoney } from "@/api/inGame";
 import { getPlayersInGame } from "@/api/createGame";
 import { createClient } from "@/utils/supabase/client";
 import { IPlayer } from "../room/page";
+import ViewHostTransactionsModal from "./viewHostTransactions";
 
 const RoomPageContent: React.FC = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const gameId = searchParams.get("gameId") || "";
   const hostName = searchParams.get("hostName");
-  const startingCash = searchParams.get("startingCash");
   const currentPlayerName = searchParams.get("playerName");
-  const playerId = searchParams.get("playerId");
+  const playerId = searchParams.get("playerId") || "0";
+  const bankId = searchParams.get("bankId") || "";
 
   const [isHost, setIsHost] = useState(null);
   const [players, setPlayers] = useState<IPlayer[]>([]);
@@ -134,8 +135,15 @@ const RoomPageContent: React.FC = () => {
         description
       );
       const recipientName = players.find((p) => p.id === recipient)?.name;
-      updateCashBalance(parseInt(gameId), sender);
-      setSnackbarMessage(`$${amount} sent to ${recipientName}.`);
+      if (
+        sender === parseInt(bankId ?? "0") &&
+        recipient === parseInt(playerId ?? "0")
+      ) {
+        updateCashBalance(parseInt(gameId), parseInt(playerId));
+      } else updateCashBalance(parseInt(gameId), sender);
+      if (sender === parseInt(bankId)) {
+        setSnackbarMessage(`$${amount} sent to ${recipientName} from BANK`);
+      } else setSnackbarMessage(`$${amount} sent to ${recipientName}`);
 
       setTimeout(() => setSnackbarMessage(""), 5000);
     };
@@ -144,6 +152,7 @@ const RoomPageContent: React.FC = () => {
     <div className="min-h-screen bg-gradient-to-br from-green-800 via-green-700 to-emerald-900 flex flex-col">
       {isHost === true ? (
         <HostUI
+          bankId={bankId}
           gameId={gameId}
           playerName={playerName || ""}
           balance={balance}
@@ -153,6 +162,7 @@ const RoomPageContent: React.FC = () => {
         />
       ) : isHost === false ? (
         <PlayerUI
+          bankId={bankId}
           hostName={hostName}
           gameId={gameId}
           playerId={playerId}
@@ -171,6 +181,8 @@ const RoomPageContent: React.FC = () => {
 
       {showSendMoneyModal && (
         <SendMoneyModal
+          isHost={isHost}
+          bankId={parseInt(bankId)}
           senderName={playerName}
           senderId={parseInt(playerId ?? "0")}
           players={players}
@@ -182,7 +194,7 @@ const RoomPageContent: React.FC = () => {
       )}
 
       {showViewTransactionsModal && (
-        <ViewTransactionsModal
+        <ViewHostTransactionsModal
           transactions={transactions}
           onClose={() => setShowViewTransactionsModal(false)}
           currentPlayerId={parseInt(playerId ?? "0")}
@@ -190,11 +202,13 @@ const RoomPageContent: React.FC = () => {
       )}
 
       {snackbarMessage && (
-        <div className="fixed bottom-20 left-1/2 transform -translate-x-1/2 bg-blue-600 text-white py-2 px-4 rounded-md shadow-lg">
+        <div
+          className="fixed bottom-20 left-1/2 transform -translate-x-1/2 bg-blue-600 text-white py-2 px-4 rounded-md shadow-lg"
+          style={{ width: "90vw", textAlign: "center" }}
+        >
           {snackbarMessage}
         </div>
       )}
-
       <footer className="text-center py-6 px-6">
         <div className="flex items-center justify-center gap-2 text-green-200">
           <span>Made with</span>

@@ -20,11 +20,14 @@ const CreateGame: React.FC = () => {
       try {
         console.log("Host Name:", hostName);
         console.log("Starting Cash:", startingCash);
-        const response = await CreateGameAPI(hostName, Number(startingCash));
-        console.log("API Response:", response);
-        if (response) {
+        const { playerData, bankData } = await CreateGameAPI(
+          hostName,
+          Number(startingCash)
+        );
+        console.log("API Response:", playerData, bankData);
+        if (playerData && bankData) {
           router.push(
-            `/room?gameId=${response.game_id}&hostName=${hostName}&startingCash=${startingCash}&playerName=${hostName}&playerId=${response.id}`
+            `/room?gameId=${playerData.game_id}&hostName=${hostName}&startingCash=${startingCash}&playerName=${hostName}&playerId=${playerData.id}&bankId=${bankData.id}`
           );
         }
       } catch (error) {
@@ -83,6 +86,7 @@ const CreateGame: React.FC = () => {
               className="p-2 border border-gray-300 rounded-md w-full"
               required
               aria-label="Starting Money"
+              inputMode="numeric"
             />
           </div>
           <button

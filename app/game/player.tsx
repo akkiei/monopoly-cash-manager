@@ -8,6 +8,7 @@ import { Heart } from "lucide-react";
 import { getPlayerTransactions } from "@/api/inGame";
 
 interface PlayerUIProps {
+  bankId: string;
   hostName: string | null;
   gameId: string | null;
   playerId: string | null;
@@ -19,6 +20,7 @@ interface PlayerUIProps {
   setShowViewTransactionsModal: (show: boolean) => void;
 }
 const PlayerPage: React.FC<PlayerUIProps> = ({
+  bankId,
   hostName,
   gameId,
   playerId,
@@ -47,7 +49,8 @@ const PlayerPage: React.FC<PlayerUIProps> = ({
     if (gameId && playerId) {
       const transactions = await getPlayerTransactions(
         parseInt(gameId),
-        parseInt(playerId)
+        parseInt(playerId),
+        parseInt(bankId)
       );
       if (transactions) {
         console.log("Transactions fetched successfully:", transactions);
@@ -88,16 +91,6 @@ const PlayerPage: React.FC<PlayerUIProps> = ({
           <ViewTransactionsButton onClick={handleViewTransactions} />
         </div>
       </div>
-
-      <footer className="text-center py-6 px-6">
-        <div className="flex items-center justify-center gap-2 text-green-200">
-          <span>Made with</span>
-          <Heart size={16} className="text-red-400 fill-current" />
-          <span>
-            by <span className="font-semibold text-white">Akkiei</span>
-          </span>
-        </div>
-      </footer>
     </div>
   );
 };

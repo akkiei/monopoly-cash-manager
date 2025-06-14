@@ -8,6 +8,7 @@ import { Heart } from "lucide-react";
 import { getAllTransactions } from "@/api/inGame";
 
 interface HostUIProps {
+  bankId: string;
   gameId: string;
   playerName: string;
   balance?: number;
@@ -17,6 +18,7 @@ interface HostUIProps {
 }
 
 const BankerPage: React.FC<HostUIProps> = ({
+  bankId,
   gameId,
   playerName,
   balance = 0,
@@ -24,7 +26,6 @@ const BankerPage: React.FC<HostUIProps> = ({
   setShowModal,
   setShowViewTransactionsModal,
 }) => {
-  // Convert gameId to number once and validate it
   const numericGameId = React.useMemo(() => {
     const parsed = parseInt(gameId);
     return !isNaN(parsed) ? parsed : null;
@@ -82,10 +83,10 @@ const BankerPage: React.FC<HostUIProps> = ({
           </h1>
           {playerName && (
             <h2 className="text-xl md:text-2xl font-semibold text-green-100">
-              Host: {playerName}
+              You are hosting this game.
             </h2>
           )}
-          <h2 className="text-xl md:text-2xl font-semibold text-green-100">
+          <h2 className="text-xl md:text-2xl font-semibold text-yellow-400">
             Balance: ${balance?.toLocaleString()}
           </h2>
           {!numericGameId && (
@@ -94,23 +95,13 @@ const BankerPage: React.FC<HostUIProps> = ({
         </div>
 
         {/* Pass the validated numeric game ID */}
-        <PlayerList gameId={numericGameId} />
+        <PlayerList gameId={numericGameId} bankId={parseInt(bankId)} />
 
         <div className="w-full max-w-md space-y-4 mt-8">
           <SendMoneyButton onClick={handleSendMoney} />
           <ViewTransactionsButton onClick={handleViewTransactions} />
         </div>
       </div>
-
-      <footer className="text-center py-6 px-6">
-        <div className="flex items-center justify-center gap-2 text-green-200">
-          <span>Made with</span>
-          <Heart size={16} className="text-red-400 fill-current" />
-          <span>
-            by <span className="font-semibold text-white">Akkiei</span>
-          </span>
-        </div>
-      </footer>
     </div>
   );
 };

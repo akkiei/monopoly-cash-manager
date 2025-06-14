@@ -12,9 +12,9 @@ const JoinRoom: React.FC = () => {
 
   const router = useRouter();
   const handleGameIdChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value.replace(/\s+/g, ""); // Remove existing spaces
-    const formattedValue = value.split("").join(" "); // Add spaces between digits
-    setGameId(formattedValue);
+    const value = e.target.value.replace(/\s+/g, "");
+    const formattedValue = value.split("").join(" ");
+    setGameId(formattedValue.toUpperCase());
   };
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -40,7 +40,9 @@ const JoinRoom: React.FC = () => {
         "&playerName=" +
         result.name +
         "&playerId=" +
-        result.id
+        result.id +
+        "&bankId=" +
+        result.bank_id
     );
   };
 
@@ -70,7 +72,7 @@ const JoinRoom: React.FC = () => {
                 placeholder="# 1 2 3 4"
                 maxLength={7}
                 pattern="[a-zA-Z0-9 ]*" // Accept alphanumeric characters and spaces
-                inputMode="numeric"
+                inputMode="text"
                 className="w-full p-2 border border-gray-300 rounded-md text-center text-white bg-gray-800"
                 required
               />
