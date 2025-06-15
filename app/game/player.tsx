@@ -1,5 +1,4 @@
-// monopoly-cash-manager/app/player/page.tsx
-"use client"; // Add this line at the top
+"use client";
 
 import React, { useEffect, useState } from "react";
 import SendMoneyButton from "@/components/game/sendMoney";
@@ -14,11 +13,11 @@ interface PlayerUIProps {
   playerId: string | null;
   playerName: string | null;
   balance: number | undefined;
-  // onSendMoney: () => void;
   onViewTransactions: (trx: any) => void;
   setShowModal: (show: boolean) => void;
   setShowViewTransactionsModal: (show: boolean) => void;
 }
+
 const PlayerPage: React.FC<PlayerUIProps> = ({
   bankId,
   hostName,
@@ -35,13 +34,10 @@ const PlayerPage: React.FC<PlayerUIProps> = ({
 
   const handleSendMoney = () => {
     setShowModal(true);
-    // Handle send money logic here
     console.log("Send Money button clicked");
-    // setShowModal(false);
   };
 
   useEffect(() => {
-    // Update the current balance whenever the balance prop changes
     setCurrentBalance(balance);
   }, [balance]);
 
@@ -57,7 +53,7 @@ const PlayerPage: React.FC<PlayerUIProps> = ({
         return transactions;
       } else {
         console.error("Failed to fetch transactions");
-        return []; // Return an empty array if no transactions found
+        return [];
       }
     }
   };
@@ -66,30 +62,34 @@ const PlayerPage: React.FC<PlayerUIProps> = ({
     setShowViewTransactionsModal(true);
     const transactions = await getTransactions();
     onViewTransactions(transactions);
-    // Handle view transactions logic here
     console.log("View Transactions button clicked");
-    // setShowViewTransactionsModal(false);
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-800 via-green-700 to-emerald-900 flex flex-col">
-      <div className="flex-1 flex flex-col justify-center items-center px-6 py-8">
-        <div className="text-center mb-20">
-          <h1 className="text-5xl md:text-6xl font-bold text-white mb-4 drop-shadow-lg leading-tight capitalize">
-            {currentPlayerName}
+      <div className="flex flex-col items-center px-6 pt-12">
+        <div className="text-center mb-12">
+          <h1 className="text-4xl md:text-6xl font-extrabold text-white mb-6 drop-shadow-lg leading-tight px-4">
+            Welcome,
+            <span className="text-yellow-400 capitalize">
+              {" "}
+              {currentPlayerName}
+            </span>
+            !
           </h1>
-          <h2 className="text-xl md:text-2xl font-semibold text-green-100">
-            Host: {hostName}
+          <h2 className="text-lg md:text-2xl font-medium text-green-100">
+            Hosted by <span className="text-yellow-400">{hostName}</span>
           </h2>
-          <h2 className="text-xl md:text-2xl font-semibold text-green-100">
-            Balance: ${currentBalance}
+          <h2 className="text-2xl md:text-3xl font-semibold text-green-100 mt-6">
+            Your Balance:{" "}
+            <span className="text-yellow-400">${currentBalance}</span>
           </h2>
         </div>
+      </div>
 
-        <div className="w-full max-w-sm space-y-4">
-          <SendMoneyButton onClick={handleSendMoney} />
-          <ViewTransactionsButton onClick={handleViewTransactions} />
-        </div>
+      <div className="flex flex-col items-center w-full max-w-md space-y-6 px-6 mt-auto mb-32">
+        <SendMoneyButton onClick={handleSendMoney} />
+        <ViewTransactionsButton onClick={handleViewTransactions} />
       </div>
     </div>
   );

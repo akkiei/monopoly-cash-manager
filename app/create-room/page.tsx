@@ -1,40 +1,35 @@
-// pages/create-game.tsx
-"use client"; // Add this line at the top
+"use client";
 
 import Link from "next/link";
 import React, { useState } from "react";
-import { CreateGameAPI } from "@/api"; // Adjust the import path as necessary
-import { useRouter } from "next/navigation"; // Use next/navigation for client-side navigation
+import { CreateGameAPI } from "@/api";
+import { useRouter } from "next/navigation";
 
 const CreateGame: React.FC = () => {
   const [hostName, setHostName] = useState("");
   const [startingCash, setStartingCash] = useState("");
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false); // Add loading state
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (validateForm()) {
-      setLoading(true); // Set loading state to true
+      setLoading(true);
       try {
-        console.log("Host Name:", hostName);
-        console.log("Starting Cash:", startingCash);
         const { playerData, bankData } = await CreateGameAPI(
           hostName,
           Number(startingCash)
         );
-        console.log("API Response:", playerData, bankData);
         if (playerData && bankData) {
           router.push(
             `/room?gameId=${playerData.game_id}&hostName=${hostName}&startingCash=${startingCash}&playerName=${hostName}&playerId=${playerData.id}&bankId=${bankData.id}`
           );
         }
       } catch (error) {
-        console.error("Error creating game:", error);
         setError("Failed to create game. Please try again.");
       } finally {
-        setLoading(false); // Set loading state to false
+        setLoading(false);
       }
     }
   };
@@ -54,14 +49,29 @@ const CreateGame: React.FC = () => {
 
   return (
     <div className="bg-gradient-to-br from-green-800 via-green-700 to-emerald-900 flex flex-col items-center justify-center min-h-screen p-4">
-      <h1 className="text-white text-2xl mb-4 border border-white p-2 rounded-md w-full max-w-sm text-center">
-        Start a New Game
-      </h1>
-      <div className="w-full max-w-sm p-5 bg-white rounded-lg shadow-md border border-white">
+      {/* Header Section */}
+      <div className="text-center mb-8">
+        <h1 className="text-4xl md:text-5xl font-extrabold text-white mb-4 drop-shadow-lg">
+          🎲 Main Menu 🎲
+        </h1>
+        <p className="text-yellow-300 text-md md:text-xl">
+          Enter <b>Host Name</b> & starting <b>Cash</b>
+        </p>
+      </div>
+
+      {/* Form Section */}
+      <div className="w-full max-w-sm p-6 bg-white rounded-lg shadow-lg border border-gray-300">
         <form onSubmit={handleSubmit} className="flex flex-col">
-          {error && <div className="mb-4 text-red-500 text-sm">{error}</div>}
+          {error && (
+            <div className="mb-4 text-red-500 text-sm font-semibold">
+              {error}
+            </div>
+          )}
           <div className="mb-4">
-            <label htmlFor="hostName" className="block mb-2 font-bold">
+            <label
+              htmlFor="hostName"
+              className="block mb-2 font-bold text-gray-700"
+            >
               Host Name 🏦
             </label>
             <input
@@ -69,13 +79,17 @@ const CreateGame: React.FC = () => {
               id="hostName"
               value={hostName}
               onChange={(e) => setHostName(e.target.value)}
-              className="p-2 border border-gray-300 rounded-md w-full"
+              className="p-3 border border-gray-300 rounded-md w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
               required
               aria-label="Host Name"
+              placeholder="Enter your name"
             />
           </div>
           <div className="mb-4">
-            <label htmlFor="startingCash" className="block mb-2 font-bold">
+            <label
+              htmlFor="startingCash"
+              className="block mb-2 font-bold text-gray-700"
+            >
               Starting Money 💰
             </label>
             <input
@@ -83,16 +97,19 @@ const CreateGame: React.FC = () => {
               id="startingCash"
               value={startingCash}
               onChange={(e) => setStartingCash(e.target.value)}
-              className="p-2 border border-gray-300 rounded-md w-full"
+              className="p-3 border border-gray-300 rounded-md w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
               required
               aria-label="Starting Money"
+              placeholder="Enter starting cash"
               inputMode="numeric"
             />
           </div>
           <button
             type="submit"
-            className="p-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 flex items-center justify-center"
-            disabled={loading} // Disable button while loading
+            className={`p-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 flex items-center justify-center transition-transform transform ${
+              loading ? "cursor-not-allowed opacity-70" : "hover:scale-105"
+            }`}
+            disabled={loading}
           >
             {loading ? (
               <>
@@ -105,6 +122,16 @@ const CreateGame: React.FC = () => {
           </button>
         </form>
       </div>
+
+      {/* Footer Section */}
+      <footer className="text-center mt-8">
+        <p className="text-yellow-200 text-sm">
+          Need help?{" "}
+          <Link href="/help" className="underline">
+            Visit Help Center
+          </Link>
+        </p>
+      </footer>
     </div>
   );
 };

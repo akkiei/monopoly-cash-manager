@@ -151,9 +151,9 @@ const PlayerList: React.FC<{
   }
 
   return (
-    <div className="w-full max-w-md bg-white rounded-lg shadow-md p-6">
+    <div className="w-full max-w-md bg-yellow-50 rounded-lg shadow-md p-6">
       <h2 className="text-xl font-bold mb-4 text-center">
-        Players
+        Scorecard
         {isLoading && (
           <span className="text-sm text-gray-500 ml-2">(updating...)</span>
         )}
@@ -174,7 +174,7 @@ const PlayerList: React.FC<{
                 key={player.id || index}
                 className="flex justify-between items-center mb-2 p-2 hover:bg-gray-50 rounded"
               >
-                <span className="font-medium">
+                <span className="font-medium capitalize">
                   {player?.name || "Unknown Player"}
                 </span>
                 <span className="font-semibold text-green-600">
@@ -191,7 +191,8 @@ const PlayerList: React.FC<{
       </ul>
 
       <div className="text-xs text-gray-400 mt-4 text-center">
-        Game ID: {gameId} | {players.length} player
+        Game ID: {localStorage.getItem("gameId") || gameId} | {players.length}{" "}
+        player
         {players.length !== 1 ? "s" : ""}
       </div>
     </div>

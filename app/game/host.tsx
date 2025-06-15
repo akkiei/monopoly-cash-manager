@@ -4,8 +4,9 @@ import React, { useEffect, useState } from "react";
 import PlayerList from "@/components/game/playerList";
 import SendMoneyButton from "@/components/game/sendMoney";
 import ViewTransactionsButton from "@/components/game/listTransactions";
-import { Heart } from "lucide-react";
 import { getAllTransactions } from "@/api/inGame";
+import EndgameButton from "@/components/game/endGameButton";
+import { useRouter } from "next/navigation";
 
 interface HostUIProps {
   bankId: string;
@@ -26,6 +27,8 @@ const BankerPage: React.FC<HostUIProps> = ({
   setShowModal,
   setShowViewTransactionsModal,
 }) => {
+  const [showEndGameModal, setShowEndGameModal] = useState(false);
+  const router = useRouter();
   const numericGameId = React.useMemo(() => {
     const parsed = parseInt(gameId);
     return !isNaN(parsed) ? parsed : null;
@@ -34,6 +37,23 @@ const BankerPage: React.FC<HostUIProps> = ({
   const handleSendMoney = () => {
     setShowModal(true);
     console.log("Send Money button clicked");
+  };
+
+  const handleEndGame = () => {
+    setShowEndGameModal(true);
+    console.log("End Game button clicked");
+  };
+
+  const confirmEndGame = () => {
+    setShowEndGameModal(false);
+    console.log("Game ended successfully");
+    // Add logic to end the game here
+    router.push('/end-game?gameId=' + gameId + '&bankId=' + bankId);
+  };
+
+  const cancelEndGame = () => {
+    setShowEndGameModal(false);
+    console.log("End Game canceled");
   };
 
   const getTransactions = async () => {
@@ -82,8 +102,8 @@ const BankerPage: React.FC<HostUIProps> = ({
             Banker Dashboard
           </h1>
           {playerName && (
-            <h2 className="text-xl md:text-2xl font-semibold text-green-100">
-              You are hosting this game.
+            <h2 className="text-md md:text-2xl font-semibold text-green-100">
+              You are the host of this game
             </h2>
           )}
           <h2 className="text-xl md:text-2xl font-semibold text-yellow-400">
@@ -100,8 +120,37 @@ const BankerPage: React.FC<HostUIProps> = ({
         <div className="w-full max-w-md space-y-4 mt-8">
           <SendMoneyButton onClick={handleSendMoney} />
           <ViewTransactionsButton onClick={handleViewTransactions} />
+          <EndgameButton onClick={handleEndGame} />
         </div>
       </div>
+
+      {showEndGameModal && (
+        <div className="fixed inset-0 flex items-center justify-center bg-opacity-100 backdrop-blur-sm">
+          <div className="bg-white rounded-lg shadow-lg p-6 w-full max-w-sm">
+            <h2 className="text-xl font-bold text-gray-800 mb-4">
+              Confirm End Game
+            </h2>
+            <p className="text-gray-600 mb-6">
+              Are you sure you want to end the game? This action cannot be
+              undone.
+            </p>
+            <div className="flex justify-between">
+              <button
+                onClick={confirmEndGame}
+                className="bg-red-600 text-white py-2 px-4 rounded-md hover:bg-red-700"
+              >
+                End Game
+              </button>
+              <button
+                onClick={cancelEndGame}
+                className="bg-gray-300 text-gray-800 py-2 px-4 rounded-md hover:bg-gray-400"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

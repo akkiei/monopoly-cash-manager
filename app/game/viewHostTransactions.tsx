@@ -78,13 +78,13 @@ const ViewHostTransactionsModal: React.FC<ViewTransactionsModalProps> = ({
                   className="w-1/3 text-left"
                   style={{ textTransform: "capitalize" }}
                 >
-                  {transaction.from_player.name}
+                  {transaction.to_player.name}
                 </span>
                 <span
                   className="w-1/3 text-center"
                   style={{ textTransform: "capitalize" }}
                 >
-                  {transaction.to_player.name}
+                  {transaction.from_player.name}
                 </span>
                 <span className="w-1/3 text-right text-black-500">
                   ${transaction.amount}

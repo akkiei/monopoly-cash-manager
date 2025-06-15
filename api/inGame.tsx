@@ -28,8 +28,8 @@ export async function transferMoney(
   // check if transfer is possible or not
 
   if (amount <= 0) {
-    console.error("Transfer amount must be positive");
-    return null;
+    console.log("Transfer amount must be positive");
+    throw new Error("Transfer ");
   }
 
   const supabase = createClient();
@@ -40,7 +40,7 @@ export async function transferMoney(
     game_id: gameId,
     to_player_id: toPlayerId,
   });
-  if (error) console.error(error);
+  if (error) throw new Error(error.message);
 }
 
 export async function transferToBanker(gameId: number) {}
@@ -108,4 +108,35 @@ export async function getPlayerTransactions(
       transaction.to_player?.name ||
       (transaction.to_player_id === bankId ? "Bank" : "Unknown"),
   }));
+}
+
+export async function getGameResult(gameId: number) {
+  if (!gameId) {
+    console.error("Game ID is undefined");
+    throw new Error("Game ID is required to fetch players in lobby");
+  }
+  const { data, error } = await createClient()
+    .from("player")
+    .select("id, name, color, balance")
+    .eq("game_id", gameId)
+    .eq("is_active", true)
+    .eq("is_banker", false)
+    .order("balance", { ascending: false });
+  if (error) {
+    console.error("Error fetching players in lobby:", error);
+    throw new Error("Failed to fetch players in lobby");
+  }
+  return data;
+}
+
+export async function deleteGame(gameId: number) {
+  if (!gameId) {
+    console.error("Game ID is undefined");
+    throw new Error("Game ID is required to fetch players in lobby");
+  }
+  const { error } = await createClient().from("game").delete().eq("id", gameId);
+  if (error) {
+    console.error("Error deleting game:", error);
+    throw new Error("Failed to delete game");
+  }
 }

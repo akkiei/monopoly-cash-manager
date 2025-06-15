@@ -106,11 +106,11 @@ const WaitingRoomContent: React.FC = () => {
         {/* Header Section */}
         <div className="text-center mb-16">
           <h1 className="text-3xl md:text-6xl font-extrabold text-white mb-6 drop-shadow-lg leading-tight tracking-wide">
-            Server Code
+            Game Code
             <span className="text-yellow-300">&nbsp;#{gameCode}</span>
           </h1>
           <h1 className="text-3xl md:text-6xl font-extrabold text-white mb-6 drop-shadow-lg leading-tight tracking-wide">
-            Hosted By &nbsp;
+            Hosted By&nbsp;
             <span className="text-yellow-300 capitalize">{hostName}</span>
           </h1>
         </div>

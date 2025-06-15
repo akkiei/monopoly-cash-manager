@@ -51,7 +51,7 @@ const JoinRoom: React.FC = () => {
       <div className="flex-1 flex flex-col justify-center items-center px-6 py-8">
         <div className="text-center mb-16">
           <h1 className="text-4xl md:text-6xl font-bold text-white mb-4 drop-shadow-lg leading-tight">
-            Join a Game
+            Join the Game
           </h1>
         </div>
 

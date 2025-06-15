@@ -6,7 +6,7 @@ import PlayerUI from "./player";
 import { Heart } from "lucide-react";
 import SendMoneyModal from "./sendMoneyModal";
 import ViewTransactionsModal from "./viewTransactions";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { getPlayerData, transferMoney } from "@/api/inGame";
 import { getPlayersInGame } from "@/api/createGame";
 import { createClient } from "@/utils/supabase/client";
@@ -14,7 +14,6 @@ import { IPlayer } from "../room/page";
 import ViewHostTransactionsModal from "./viewHostTransactions";
 
 const RoomPageContent: React.FC = () => {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const gameId = searchParams.get("gameId") || "";
   const hostName = searchParams.get("hostName");
@@ -51,7 +50,7 @@ const RoomPageContent: React.FC = () => {
 
   useEffect(() => {
     const subscribeToCashStatus = async () => {
-      if (channel || !gameId || !playerId) return; // Prevent multiple subscriptions
+      if (channel || !gameId || !playerId) return;
 
       const supabase = createClient();
 
@@ -127,25 +126,29 @@ const RoomPageContent: React.FC = () => {
         setTimeout(() => setSnackbarMessage(""), 3000);
         return;
       }
-      await transferMoney(
-        parseInt(gameId),
-        recipient,
-        sender,
-        amount,
-        description
-      );
-      const recipientName = players.find((p) => p.id === recipient)?.name;
-      if (
-        sender === parseInt(bankId ?? "0") &&
-        recipient === parseInt(playerId ?? "0")
-      ) {
-        updateCashBalance(parseInt(gameId), parseInt(playerId));
-      } else updateCashBalance(parseInt(gameId), sender);
-      if (sender === parseInt(bankId)) {
-        setSnackbarMessage(`$${amount} sent to ${recipientName} from BANK`);
-      } else setSnackbarMessage(`$${amount} sent to ${recipientName}`);
+      try {
+        await transferMoney(
+          parseInt(gameId),
+          recipient,
+          sender,
+          amount,
+          description
+        );
+        const recipientName = players.find((p) => p.id === recipient)?.name;
+        if (sender === parseInt(bankId)) {
+          if (recipient === parseInt(playerId))
+            updateCashBalance(parseInt(gameId), parseInt(playerId));
+        } else updateCashBalance(parseInt(gameId), sender);
+        if (sender === parseInt(bankId)) {
+          setSnackbarMessage(`$${amount} sent to ${recipientName} from BANK`);
+        } else setSnackbarMessage(`$${amount} sent to ${recipientName}`);
 
-      setTimeout(() => setSnackbarMessage(""), 5000);
+        setTimeout(() => setSnackbarMessage(""), 5000);
+      } catch (error: any) {
+        console.log("ERROR IN CASH TRANSFER", error);
+
+        setSnackbarMessage(error);
+      }
     };
 
   return (
