@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { deleteGame, getGameResult } from "@/api/inGame";
 
@@ -10,7 +10,7 @@ interface IPlayer {
   balance: number;
 }
 
-const EndGamePage: React.FC = () => {
+const EndGame: React.FC = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const gameId = searchParams.get("gameId") || "";
@@ -70,6 +70,14 @@ const EndGamePage: React.FC = () => {
         Go to Main Page
       </button>
     </div>
+  );
+};
+
+const EndGamePage = () => {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <EndGame />
+    </Suspense>
   );
 };
 
