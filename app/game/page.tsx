@@ -83,7 +83,7 @@ const RoomPageContent: React.FC = () => {
           description,
         });
 
-        setSnackbarMessage(`$${amount} sent successfully`);
+        setSnackbarMessage(`$${amount} sent successfully !`);
         setTimeout(() => setSnackbarMessage(""), 5000);
       } catch (error: any) {
         console.log("ERROR IN CASH TRANSFER", error);
