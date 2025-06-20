@@ -41,7 +41,7 @@ export default async function CreateGameAPI(
     .from("player")
     .insert({
       game_id: data.id,
-      name: "Jethalal Bank ",
+      name: "Jethalal (Bank) ",
       color: "black", // Default color for the host
       balance: 20000,
       is_host: false,

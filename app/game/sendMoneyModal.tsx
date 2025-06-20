@@ -2,19 +2,19 @@
 
 import React, { useState } from "react";
 import { X } from "lucide-react";
-import { IPlayer } from "../room/page";
+import { Doc, Id } from "@/convex/_generated/dataModel";
 import Switch from "@/components/switch";
 
 interface SendMoneyModalProps {
   isHost: boolean | null;
-  bankId: number | null;
+  bankId: Id<"players">;
   senderName: string | null;
-  senderId: number | null;
-  players: IPlayer[] | undefined;
+  senderId: Id<"players">;
+  players: Doc<"players">[] | undefined;
   onClose: () => void;
   onSend: (
-    sender: number | null,
-    recipient: number,
+    sender: Id<"players">,
+    recipient: Id<"players">,
     amount: number,
     description: string,
     fromBank: boolean
@@ -30,25 +30,19 @@ const SendMoneyModal: React.FC<SendMoneyModalProps> = ({
   onClose,
   onSend,
 }) => {
-  const [recipient, setRecipient] = useState("");
+  const [recipient, setRecipient] = useState<Id<"players"> | "">("");
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
-  const [sendFromBank, setSendFromBank] = useState(false); // Toggle for sending from bank
+  const [sendFromBank, setSendFromBank] = useState(false);
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    console.log("Sending money:", {
-      senderId,
-      recipient,
-      amount: parseFloat(amount),
-      description,
-      sendFromBank,
-    });
+    if (!recipient || !amount) return;
 
     onSend(
-      sendFromBank ? bankId : senderId, // If sending from bank, senderId is bankId
-      parseInt(recipient),
-      parseInt(amount),
+      sendFromBank ? bankId : senderId,
+      recipient,
+      parseFloat(amount),
       description,
       sendFromBank
     );
@@ -56,10 +50,7 @@ const SendMoneyModal: React.FC<SendMoneyModalProps> = ({
   };
 
   return (
-    <div
-      className={`fixed inset-0 flex items-center justify-center
-           "bg-opacity-100 backdrop-blur-sm`}
-    >
+    <div className="fixed inset-0 flex items-center justify-center bg-opacity-100 backdrop-blur-sm">
       <div
         className={`p-6 rounded-lg shadow-lg w-full max-w-sm ${
           sendFromBank ? "bg-green-50 border-green-500" : "bg-white"
@@ -85,6 +76,7 @@ const SendMoneyModal: React.FC<SendMoneyModalProps> = ({
             <X size={24} />
           </button>
         </div>
+
         {isHost && (
           <div className="flex items-center mb-4">
             <label
@@ -101,6 +93,7 @@ const SendMoneyModal: React.FC<SendMoneyModalProps> = ({
             />
           </div>
         )}
+
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label
@@ -114,25 +107,28 @@ const SendMoneyModal: React.FC<SendMoneyModalProps> = ({
             <select
               id="recipient"
               value={recipient}
-              onChange={(e) => setRecipient(e.target.value)}
+              onChange={(e) => setRecipient(e.target.value as Id<"players">)}
               className={`w-full p-2 border rounded-md ${
                 sendFromBank ? "border-green-500" : "border-gray-300"
               }`}
               required
             >
               <option value="">Select a recipient</option>
-              {players?.map((player, index) => {
-                if (player.id === senderId && !sendFromBank) return null;
-                if (!player.name || player.name.trim() === "") return null;
-                if (sendFromBank && player.id === bankId) return null;
+              {players?.map((player) => {
+                console.log("players:", players);
+
+                if (!player.name?.trim()) return null;
+                if (!sendFromBank && player._id === senderId) return null;
+                if (sendFromBank && player._id === bankId) return null;
                 return (
-                  <option key={index} value={player.id}>
+                  <option key={player._id} value={player._id}>
                     {player.name}
                   </option>
                 );
               })}
             </select>
           </div>
+
           <div>
             <label
               htmlFor="amount"
@@ -154,33 +150,14 @@ const SendMoneyModal: React.FC<SendMoneyModalProps> = ({
               inputMode="numeric"
             />
           </div>
-          {/* <div>
-            <label
-              htmlFor="description"
-              className={`block text-sm font-bold mb-2 ${
-                sendFromBank ? "text-green-700" : "text-gray-700"
-              }`}
-            >
-              Description
-            </label>
-            <input
-              placeholder="optional"
-              type="text"
-              id="description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className={`w-full p-2 border rounded-md ${
-                sendFromBank ? "border-green-500" : "border-gray-300"
-              }`}
-            />
-          </div> */}
+
           <button
             type="submit"
             className={`w-full py-2 px-4 rounded-md ${
               sendFromBank
-                ? "bg-green-600 hover:bg-green-700 text-white"
-                : "bg-blue-600 hover:bg-blue-700 text-white"
-            }`}
+                ? "bg-green-600 hover:bg-green-700"
+                : "bg-blue-600 hover:bg-blue-700"
+            } text-white`}
           >
             Send
           </button>

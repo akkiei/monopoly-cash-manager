@@ -15,6 +15,7 @@ const Homepage = () => {
               width={100}
               height={100}
               className="mb-4 align-center"
+              priority
             />
           </div>
           <h1 className="text-4xl md:text-7xl font-extrabold text-white mb-6 drop-shadow-lg leading-tight tracking-wide">
@@ -55,7 +56,7 @@ const Homepage = () => {
           <span>Made with</span>
           <Heart size={16} className="text-red-400 fill-current" />
           <span>
-           by <span className="font-semibold text-white">Akkiei</span>
+            by <span className="font-semibold text-white">Akkiei</span>
           </span>
         </div>
       </footer>

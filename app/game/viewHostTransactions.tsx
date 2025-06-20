@@ -1,27 +1,11 @@
-// monopoly-cash-manager/app/view-transactions/ViewTransactionsModal.tsx
-"use client"; // Add this line at the top
+"use client";
 
 import React from "react";
 import { X } from "lucide-react";
-
-interface Player {
-  name: string;
-}
-
-interface Transaction {
-  id: number;
-  created_at: string;
-  game_id: number;
-  from_player_id: number;
-  to_player_id: number;
-  amount: number;
-  description: string | null;
-  from_player: Player;
-  to_player: Player;
-}
+import { Doc } from "@/convex/_generated/dataModel";
 
 interface ViewTransactionsModalProps {
-  transactions: Transaction[];
+  transactions: any[]; // From Convex schema
   onClose: () => void;
   currentPlayerId: number;
 }
@@ -31,72 +15,62 @@ const ViewHostTransactionsModal: React.FC<ViewTransactionsModalProps> = ({
   onClose,
   currentPlayerId,
 }) => {
+  console.log("transactions", transactions);
+
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-opacity-50 backdrop-blur-sm">
-      <div className="bg-white rounded-lg shadow-lg w-[90vw] max-w-md max-h-[70vh] overflow-y-auto min-h-[40vh]">
-        {/* Sticky header */}
-        <div className="sticky top-0 bg-white z-10 flex justify-between items-center py-5 px-6">
-          <h2 className="text-xl font-bold">All Transactions</h2>
+    <div className="fixed inset-0 flex items-center justify-center bg-opacity-40 backdrop-blur-md">
+      <div className="bg-white rounded-lg shadow-lg w-[90vw] max-w-md max-h-[70vh] overflow-y-auto min-h-[50vh]">
+        <div className="sticky top-0 bg-white z-10 flex justify-between items-center py-3 px-6 border-b">
+          <h2 className="text-xl font-bold text-blue-900">All Transactions</h2>
           <button
             onClick={onClose}
             className="text-gray-500 hover:text-gray-700"
           >
-            <X size={24} />
+            <X size={24} color="red" />
           </button>
         </div>
-        <ul className="space-y-2 px-6">
-          {/* Header Row */}
-          <li className="flex justify-between items-center font-bold">
-            <span
-              className="w-1/3 text-left"
-              style={{ color: "black", textDecoration: "underline" }}
-            >
-              Sender
-            </span>
-            <span
-              className="w-1/3 text-center"
-              style={{ color: "black", textDecoration: "underline" }}
-            >
-              Receiver
-            </span>
-            <span
-              className="w-1/3 text-right"
-              style={{ color: "black", textDecoration: "underline" }}
-            >
-              Amount
-            </span>
+
+        <ul className="space-y-2 px-6 py-2">
+          {/* Table Header */}
+          <li className="flex justify-between font-bold pb-1">
+            <span className="w-1/3 text-left text-blue-900">Sender</span>
+            <span className="w-1/3 text-center text-blue-900 ">Receiver</span>
+            <span className="w-1/3 text-right text-blue-900">Amount</span>
           </li>
 
-          {/* Transaction Rows */}
           {transactions.length > 0 ? (
-            transactions.map((transaction, index) => (
-              <li
-                key={index}
-                className="flex justify-between items-center text-center"
-              >
-                <span
-                  className="w-1/3 text-left"
-                  style={{ textTransform: "capitalize" }}
+            transactions.map((trx, index) => {
+              const isBankTrx =
+                (trx.from_player_name &&
+                  trx.from_player_name.toLowerCase().includes("bank")) ||
+                (trx.to_player_name &&
+                  trx.to_player_name.toLowerCase().includes("bank"));
+              return (
+                <li
+                  key={index}
+                  className={`${isBankTrx ? "flex justify-between items-center text-sm text-green-700" : "flex justify-between items-center text-sm"}`}
                 >
-                  {transaction.to_player.name}
-                </span>
-                <span
-                  className="w-1/3 text-center"
-                  style={{ textTransform: "capitalize" }}
-                >
-                  {transaction.from_player.name}
-                </span>
-                <span className="w-1/3 text-right text-black-500">
-                  ${transaction.amount}
-                </span>
-              </li>
-            ))
+                  <span className="w-1/3 text-left capitalize overflow-hidden whitespace-nowrap text-ellipsis">
+                    {trx.from_player_name || "Unknown"}
+                  </span>
+                  <span className="w-1/3 text-center capitalize overflow-hidden whitespace-nowrap text-ellipsis">
+                    {trx.to_player_name || "Unknown"}
+                  </span>
+                  <span className="w-1/3 text-right">
+                    ${trx.amount.toLocaleString()}
+                  </span>
+                </li>
+              );
+            })
           ) : (
-            <li className="text-center w-full">No transactions found</li>
+            <li className="text-center w-full py-4 text-gray-500">
+              No transactions found
+            </li>
           )}
         </ul>
       </div>
     </div>
   );
 };
+
 export default ViewHostTransactionsModal;

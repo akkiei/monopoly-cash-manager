@@ -1,16 +1,21 @@
-// monopoly-cash-manager/app/join-room/page.tsx
-"use client"; // Add this line at the top
+"use client";
 
 import React, { useState } from "react";
 import { Heart } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { joinGame } from "@/api/joinGame";
+import { useMutation } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import AlertDialog from "@/components/game/alert";
+
 const JoinRoom: React.FC = () => {
   const [gameId, setGameId] = useState("");
   const [playerName, setPlayerName] = useState("");
   const [playerColor, setPlayerColor] = useState("");
 
   const router = useRouter();
+  const joinGame = useMutation(api.functions.joinGame.join); // Convex mutation
+  const [isAlertOpen, setIsAlertOpen] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
   const handleGameIdChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value.replace(/\s+/g, "");
     const formattedValue = value.split("").join(" ");
@@ -19,31 +24,29 @@ const JoinRoom: React.FC = () => {
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    // Handle form submission logic here
-    console.log("Game ID:", gameId.replace(/\s+/g, "")); // Remove spaces for actual submission
-    console.log("Player Name:", playerName);
-    console.log("Player Color:", playerColor);
 
-    const result = await joinGame(
-      playerName,
-      playerColor,
-      gameId.replace(/\s+/g, "")
-    ); // Remove spaces for actual submission
-    console.log("Join Game Result:", result);
-    router.push(
-      "/waiting-room?gameId=" +
-        result.game_id +
-        "&hostName=" +
-        result.hostName +
-        "&startingCash=" +
-        result.balance +
-        "&playerName=" +
-        result.name +
-        "&playerId=" +
-        result.id +
-        "&bankId=" +
-        result.bank_id
-    );
+    try {
+      const result = await joinGame({
+        name: playerName.trim(),
+        color: playerColor,
+        gameCode: gameId.replace(/\s+/g, ""),
+      });
+
+      router.push(
+        `/waiting-room?gameId=${result.game_id}&hostName=${result.hostName}&startingCash=${result.balance}&playerName=${result.name}&playerId=${result.id}&bankId=${result.bank_id}`
+      );
+    } catch (error: any) {
+      setIsAlertOpen(true);
+      let message = "Something went wrong. Please try again.";
+      if (error?.message.includes("username")) {
+        message = "This name is already taken. You are too slow. Try another.";
+      } else if (error?.message.includes("color")) {
+        message = "This color is already taken. Pick a different one.";
+      } else if (error?.message.includes("game code")) {
+        message = "Invalid Game ID. Please check with your host and try again.";
+      }
+      setErrorMessage(message);
+    }
   };
 
   return (
@@ -71,7 +74,7 @@ const JoinRoom: React.FC = () => {
                 onChange={handleGameIdChange}
                 placeholder="# 1 2 3 4"
                 maxLength={7}
-                pattern="[a-zA-Z0-9 ]*" // Accept alphanumeric characters and spaces
+                pattern="[a-zA-Z0-9 ]*"
                 inputMode="text"
                 className="w-full p-2 border border-gray-300 rounded-md text-center text-white bg-gray-800"
                 required
@@ -120,17 +123,25 @@ const JoinRoom: React.FC = () => {
                 <option value="black">Black</option>
               </select>
             </div>
-            {/* <Link href="/waiting-room"> */}
+
             <button
               type="submit"
               className="w-full flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white py-4 px-6 rounded-2xl text-lg font-semibold transition-all transform active:scale-95 shadow-xl"
             >
               Join Game
             </button>
-            {/* </Link> */}
           </form>
         </div>
       </div>
+      {isAlertOpen && (
+        <AlertDialog
+          {...{
+            title: "Houston, We have a problem !!",
+            description: errorMessage,
+            onConfirm: () => setIsAlertOpen(false),
+          }}
+        />
+      )}
 
       <footer className="text-center py-6 px-6">
         <div className="flex items-center justify-center gap-2 text-green-200">
