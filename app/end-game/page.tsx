@@ -34,7 +34,7 @@ const EndGame: React.FC = () => {
   useEffect(() => {
     setTimeout(() => {
       handleGoToMainPage();
-    }, 5000);
+    }, 5000); 
   }, []);
 
   return (
