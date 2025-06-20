@@ -86,7 +86,7 @@ const LiveTransactionFeed: React.FC<LiveTransactionFeedProps> = ({
   }, [displayedTxs]);
 
   return (
-    <div className="w-full max-w-md bg-white shadow-xl rounded-xl p-4 mt-6 overflow-hidden">
+    <div className="w-full max-w-md bg-white shadow-xl rounded-xl p-4 mt-6 overflow-hidden mx-auto">
       <h2 className="text-lg font-bold text-gray-800 mb-3 text-center">
         💸 Live Game Feed
       </h2>

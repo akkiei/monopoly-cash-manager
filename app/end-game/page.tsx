@@ -34,7 +34,7 @@ const EndGame: React.FC = () => {
   useEffect(() => {
     setTimeout(() => {
       handleGoToMainPage();
-    }, 5000); 
+    }, 10000);
   }, []);
 
   return (
@@ -86,6 +86,9 @@ const EndGame: React.FC = () => {
       >
         Go to Main Page
       </button>
+      <span className="font-semibold text-gray-700">
+        "Redirecting in 10 seconds..."
+      </span>
     </div>
   );
 };

@@ -69,6 +69,11 @@ const RoomPageContent: React.FC = () => {
         setTimeout(() => setSnackbarMessage(""), 3000);
         return;
       }
+      if (balance && amount > balance && sender !== bankId) {
+        setSnackbarMessage("Insufficient balance");
+        setTimeout(() => setSnackbarMessage(""), 3000);
+        return;
+      }
       try {
         await transferMoney({
           gameId: gameId as Id<"games">,
@@ -150,7 +155,7 @@ const RoomPageContent: React.FC = () => {
 
           {snackbarMessage && (
             <div
-              className="fixed top-2 left-1/2 transform -translate-x-1/2 bg-blue-600 text-white text-md text-bold py-2 px-4 rounded-md shadow-lg capitalize"
+              className="fixed bottom-2 left-1/2 transform -translate-x-1/2 bg-blue-600 text-white text-md text-bold py-2 px-4 rounded-md shadow-lg capitalize"
               style={{ width: "90vw", textAlign: "center" }}
             >
               {snackbarMessage}

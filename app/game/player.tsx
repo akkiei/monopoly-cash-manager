@@ -93,7 +93,7 @@ const PlayerPage: React.FC<PlayerUIProps> = ({
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-800 via-green-700 to-emerald-900 flex flex-col">
-      <div className="flex flex-col items-center px-6 pt-12">
+      <div className="flex flex-col items-center px-6 pt-12 mx-auto">
         <div className="text-center mb-12">
           <h1 className="text-4xl md:text-6xl font-extrabold text-white mb-6 drop-shadow-lg leading-tight px-4">
             Welcome,{" "}
@@ -118,7 +118,8 @@ const PlayerPage: React.FC<PlayerUIProps> = ({
         </div>
       </div>
 
-      <div className="flex flex-col items-center w-full max-w-md space-y-6 px-6 mt-auto mb-32">
+      <div className="flex flex-col items-center w-full max-w-lg space-y-6 px-6 mt-auto mb-224 mx-auto">
+        {" "}
         <SendMoneyButton onClick={handleSendMoney} />
         <ViewTransactionsButton onClick={handleViewTransactions} />
       </div>

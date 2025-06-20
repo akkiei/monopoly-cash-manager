@@ -1,16 +1,19 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Heart } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import AlertDialog from "@/components/game/alert";
+import { Id } from "@/convex/_generated/dataModel";
+import { ALL_COLORS } from "@/convex/constants/ALL_COLORS";
 
 const JoinRoom: React.FC = () => {
   const [gameId, setGameId] = useState("");
   const [playerName, setPlayerName] = useState("");
   const [playerColor, setPlayerColor] = useState("");
+  const [availableColors, setAvailableColors] = useState(ALL_COLORS);
 
   const router = useRouter();
   const joinGame = useMutation(api.functions.joinGame.join); // Convex mutation
@@ -21,6 +24,10 @@ const JoinRoom: React.FC = () => {
     const formattedValue = value.split("").join(" ");
     setGameId(formattedValue.toUpperCase());
   };
+
+  const availableColorsList = useQuery(api.functions.joinGame.availableColors, {
+    gameCode: gameId.replace(/\s+/g, ""),
+  });
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -48,6 +55,10 @@ const JoinRoom: React.FC = () => {
       setErrorMessage(message);
     }
   };
+
+  useEffect(() => {
+    setAvailableColors(availableColorsList ?? []);
+  }, [availableColorsList]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-800 via-green-700 to-emerald-900 flex flex-col">
@@ -114,13 +125,11 @@ const JoinRoom: React.FC = () => {
                 required
               >
                 <option value="">Select a color</option>
-                <option value="blue">Blue</option>
-                <option value="green">Green</option>
-                <option value="purple">Purple</option>
-                <option value="orange">Orange</option>
-                <option value="pink">Pink</option>
-                <option value="brown">Brown</option>
-                <option value="black">Black</option>
+                {availableColors?.map((color, index) => (
+                  <option key={index} value={color}>
+                    {color}
+                  </option>
+                ))}
               </select>
             </div>
 

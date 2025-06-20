@@ -108,6 +108,8 @@ const CreateGame: React.FC = () => {
               required
               placeholder="Enter starting cash"
               inputMode="numeric"
+              min={1}
+              max={2000}
             />
           </div>
           <button

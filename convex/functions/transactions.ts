@@ -13,6 +13,15 @@ export const transferMoney = mutation({
   handler: async (ctx, args) => {
     if (args.amount <= 0) throw new Error("Amount must be positive");
 
+    const from = await ctx.db.get(args.fromPlayerId);
+    const to = await ctx.db.get(args.toPlayerId);
+
+    if (!from || !to) throw new Error("Player not found");
+
+
+    if (from && from?.balance < args.amount) {
+      throw new Error("Insufficient funds. Try with lower amount.");
+    }
     await ctx.db.insert("transactions", {
       gameId: args.gameId,
       fromPlayerId: args.fromPlayerId,
@@ -22,11 +31,6 @@ export const transferMoney = mutation({
       createdAt: Date.now(),
       isSeen: false,
     });
-
-    const from = await ctx.db.get(args.fromPlayerId);
-    const to = await ctx.db.get(args.toPlayerId);
-
-    if (!from || !to) throw new Error("Player not found");
 
     await ctx.db.patch(args.fromPlayerId, {
       balance: from.balance - args.amount,
@@ -111,19 +115,18 @@ export const getPlayerTransactionsTicker = query({
       .collect();
 
     return await Promise.all(
-      txns
-        .map(async (txn) => {
-          const from = txn.fromPlayerId && (await ctx.db.get(txn.fromPlayerId));
-          const to = txn.toPlayerId && (await ctx.db.get(txn.toPlayerId));
-          return {
-            ...txn,
-            from_player_name:
-              from?.name ||
-              (txn.fromPlayerId === args.bankId ? "Bank" : "Unknown"),
-            to_player_name:
-              to?.name || (txn.toPlayerId === args.bankId ? "Bank" : "Unknown"),
-          };
-        })
+      txns.map(async (txn) => {
+        const from = txn.fromPlayerId && (await ctx.db.get(txn.fromPlayerId));
+        const to = txn.toPlayerId && (await ctx.db.get(txn.toPlayerId));
+        return {
+          ...txn,
+          from_player_name:
+            from?.name ||
+            (txn.fromPlayerId === args.bankId ? "Bank" : "Unknown"),
+          to_player_name:
+            to?.name || (txn.toPlayerId === args.bankId ? "Bank" : "Unknown"),
+        };
+      })
     );
   },
 });
