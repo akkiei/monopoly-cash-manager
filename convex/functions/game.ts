@@ -92,8 +92,9 @@ export const deleteGame = mutation({
       .withIndex("by_gameId", (q) => q.eq("gameId", gameId))
       .collect();
 
+    if (players.length === 0) return;
     for (const player of players) {
-      await ctx.db.delete(player._id);
+      if (player._id) await ctx.db.delete(player._id);
     }
 
     // Delete related transactions
@@ -103,7 +104,7 @@ export const deleteGame = mutation({
       .collect();
 
     for (const transaction of transactions) {
-      await ctx.db.delete(transaction._id);
+      if (transaction._id) await ctx.db.delete(transaction._id);
     }
 
     await ctx.db.delete(gameId);

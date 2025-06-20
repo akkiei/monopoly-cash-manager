@@ -5,7 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { FaUsers, FaGamepad } from "react-icons/fa";
-import { WifiHigh, WifiOff } from "lucide-react";
+import { WifiHigh, WifiOff, Copy, Gamepad2 } from "lucide-react";
+
 const CreateRoomContent: React.FC = () => {
   const searchParams = useSearchParams();
   const gameIdFromParams = searchParams.get("gameId");
@@ -16,6 +17,7 @@ const CreateRoomContent: React.FC = () => {
   const bankId = searchParams.get("bankId");
 
   const [storedGameId, setStoredGameId] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const router = useRouter();
   const updateGameStatus = useMutation(api.functions.game.updateGameStatus);
@@ -67,12 +69,40 @@ const CreateRoomContent: React.FC = () => {
     </div>
   );
 
+  const handleCopy = () => {
+    navigator.clipboard.writeText(storedGameId || "");
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1200);
+  };
+
   return (
     <div className="bg-gradient-to-br from-green-800 via-green-700 to-emerald-900 flex flex-col items-center justify-center min-h-screen p-4 animate-gradient">
-      <div className="w-[90vw] h-[90vh] max-w-md p-5 rounded-lg shadow-lg flex flex-col bg-green-800 border-1 border-white">
-        <h1 className="text-2xl font-bold mb-4 text-center text-white">
-          🎮 Game ID: #{storedGameId || "loading..."}
-        </h1>
+      <div className="w-[90vw] h-[90vh] max-w-md p-5 rounded-lg shadow-lg flex flex-col bg-green-800 border-1 border-green-700">
+        <div className="flex flex-col items-center mb-8">
+          <span className="uppercase text-sm tracking-widest text-green-200 mb-2 flex items-center flex-direction-row space-between">
+            <>
+              Game Code &nbsp; <Gamepad2 />
+            </>
+          </span>
+          <div className="flex items-center gap-2 bg-white/90 px-6 py-3 rounded-xl shadow-inner">
+            <span className="text-2xl md:text-3xl font-mono font-bold text-green-800 tracking-widest select-all">
+              {storedGameId || "...."}
+            </span>
+            <button
+              onClick={handleCopy}
+              className="ml-2 p-1 rounded hover:bg-green-100 transition"
+              aria-label="Copy game code"
+              type="button"
+            >
+              <Copy size={18} className="text-green-700" />
+            </button>
+            {copied && (
+              <span className="ml-2 text-xs text-green-700 font-semibold animate-pulse">
+                Copied!
+              </span>
+            )}
+          </div>
+        </div>
         <div className="mt-10">
           <h2 className="text-lg font-bold mb-4 flex items-center text-white">
             <FaUsers size={30} className="mr-2" /> Players in Lobby:

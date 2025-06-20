@@ -36,7 +36,7 @@ export const createGame = mutation({
 
     const banker = await ctx.db.insert("players", {
       gameId,
-      name: "Jethalal (Bank)",
+      name: "Bank",
       color: "black",
       balance: 30000,
       isHost: false,

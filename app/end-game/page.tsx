@@ -86,8 +86,8 @@ const EndGame: React.FC = () => {
       >
         Go to Main Page
       </button>
-      <span className="font-semibold text-gray-700">
-        "Redirecting in 10 seconds..."
+      <span className="font-semibold text-gray-700 py-3">
+        Redirecting in 10 seconds...
       </span>
     </div>
   );

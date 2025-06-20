@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, Suspense } from "react";
-import { Clock } from "lucide-react";
+import { Clock, Copy } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
@@ -17,6 +17,8 @@ const WaitingRoomContent: React.FC = () => {
   const playerName = searchParams.get("playerName");
   const playerId = searchParams.get("playerId");
   const bankId = searchParams.get("bankId");
+
+  const [copied, setCopied] = useState(false);
 
   // Get game data from Convex
   const game = useQuery(
@@ -41,34 +43,57 @@ const WaitingRoomContent: React.FC = () => {
 
   useEffect(() => {
     if (game?.isGameActive) {
-      console.log("Game is active. Routing to /game...");
       routeToGame();
     }
   }, [game?.isGameActive]);
 
+  const handleCopy = () => {
+    navigator.clipboard.writeText(game?.uniqueGameId || "");
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1200);
+  };
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-800 via-green-700 to-emerald-900 flex flex-col animate-gradient">
-      <div className="flex-1 flex flex-col justify-center items-center px-6 py-8">
-        {/* Header */}
-        <div className="text-center mb-16">
-          <h1 className="text-3xl md:text-6xl font-extrabold text-white mb-6 drop-shadow-lg leading-tight tracking-wide">
+    <div className="bg-gradient-to-br from-green-800 via-green-700 to-emerald-900 flex flex-col items-center justify-center min-h-screen p-4 animate-gradient">
+      <div className="w-full max-w-md p-6 rounded-2xl shadow-2xl flex flex-col bg-green-900 border border-white/10">
+        {/* Game Code Box */}
+
+        <div className="flex flex-col items-center mb-8">
+          <span className="uppercase text-sm tracking-widest text-green-200 mb-3">
             Game Code
-            <span className="text-yellow-300">
-              {" "}
-              #{game?.uniqueGameId || "..."}
+          </span>
+          <div className="flex items-center gap-2 bg-white/90 px-6 py-3 rounded-xl shadow-inner">
+            <span className="text-2xl md:text-3xl font-mono font-bold text-green-800 tracking-widest select-all">
+              #{game?.uniqueGameId || "...."}
             </span>
-          </h1>
-          <h1 className="text-3xl md:text-6xl font-extrabold text-white mb-6 drop-shadow-lg leading-tight tracking-wide">
-            Hosted By&nbsp;
-            <span className="text-yellow-300 capitalize">{hostName}</span>
-          </h1>
+            <button
+              onClick={handleCopy}
+              className="ml-2 p-1 rounded hover:bg-green-100 transition"
+              aria-label="Copy game code"
+              type="button"
+            >
+              <Copy size={18} className="text-green-700" />
+            </button>
+            {copied && (
+              <span className="ml-2 text-xs text-green-700 font-semibold animate-pulse">
+                Copied!
+              </span>
+            )}
+          </div>
         </div>
 
+        {/* Host Info */}
+        <div className="flex flex-col items-center mb-8">
+          <span className="text-green-200 text-sm">Hosted by</span>
+          <span className="text-yellow-300 text-xl font-bold capitalize drop-shadow">
+            {hostName}
+          </span>
+        </div>
         {/* Waiting Message */}
-        <div className="w-full max-w-sm space-y6">
-          <div className="flex items-center justify-center gap-3 bg-yellow-300 text-green-900 py-4 px-6 rounded-2xl text-lg font-semibold shadow-xl">
-            <Clock size={20} />
-            <span> Waiting for the game to start...</span>
+        <div className="w-full flex flex-col items-center mb-8">
+          <div className="flex items-center justify-center gap-3 bg-yellow-300/90 text-green-900 py-4 px-3 rounded-2xl text-md font-semibold shadow-xl animate-pulse">
+            <Clock size={22} />
+            <span>Waiting for the game to start ...</span>
           </div>
         </div>
       </div>
