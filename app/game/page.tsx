@@ -1,4 +1,4 @@
-"use client"; // Add this line at the top
+"use client";
 
 import React, { useState, useEffect, Suspense } from "react";
 import HostUI from "./host";
@@ -7,11 +7,11 @@ import { Heart } from "lucide-react";
 import SendMoneyModal from "./sendMoneyModal";
 import ViewTransactionsModal from "./viewTransactions";
 import { useSearchParams } from "next/navigation";
-import { getPlayerData, transferMoney } from "@/api/inGame";
-import { getPlayersInGame } from "@/api/createGame";
-import { createClient } from "@/utils/supabase/client";
-import { IPlayer } from "../room/page";
+import { useMutation, useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
 import ViewHostTransactionsModal from "./viewHostTransactions";
+import { Id } from "@/convex/_generated/dataModel";
+import EndGamePage from "../end-game/page";
 
 const RoomPageContent: React.FC = () => {
   const searchParams = useSearchParams();
@@ -21,102 +21,45 @@ const RoomPageContent: React.FC = () => {
   const playerId = searchParams.get("playerId") || "0";
   const bankId = searchParams.get("bankId") || "";
 
-  const [isHost, setIsHost] = useState(null);
-  const [players, setPlayers] = useState<IPlayer[]>([]);
+  const [isHost, setIsHost] = useState<boolean | null>(null);
+  const [players, setPlayers] = useState<any[]>([]);
   const [playerName] = useState(currentPlayerName);
   const [balance, setBalance] = useState<number>();
   const [showSendMoneyModal, setShowSendMoneyModal] = useState(false);
   const [showViewTransactionsModal, setShowViewTransactionsModal] =
     useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState("");
-  const [transactions, setTransactions] = useState([]);
-  const [channel, setChannel] = useState<any>(null);
-
-  const checkIfUserIsHost = async (gameId: number, playerId: number) => {
-    const result = await getPlayerData(gameId, playerId);
-    setIsHost(result?.is_host || false);
-  };
-
-  const updateCashBalance = async (gameId: number, playerId: number) => {
-    const playerData = await getPlayerData(gameId, playerId);
-    setBalance(playerData?.balance || 0);
-  };
-
-  useEffect(() => {
-    if (gameId && playerId) {
-      updateCashBalance(parseInt(gameId), parseInt(playerId));
+  const [transactions, setTransactions] = useState<any[]>([]);
+  const [gameStatus, setGameStatus] = useState(false);
+  const transferMoney = useMutation(api.functions.transactions.transferMoney);
+  const getPlayer = useQuery(api.functions.player.getById, {
+    gameId: gameId as Id<"games">,
+    playerId: playerId as Id<"players">,
+  });
+  const allPlayers = useQuery(
+    api.functions.player.listPlayersForMoneyTransfer,
+    {
+      gameId: gameId as Id<"games">,
     }
-  }, [gameId, playerId]);
+  );
+  const endGameStatus = useQuery(api.functions.game.getGameStatus, {
+    gameId: gameId as Id<"games">,
+  });
 
   useEffect(() => {
-    const subscribeToCashStatus = async () => {
-      if (channel || !gameId || !playerId) return;
-
-      const supabase = createClient();
-
-      console.log("Subscribing to player-cash-status channel...");
-      const newChannel = supabase
-        .channel("player-cash-status")
-        .on(
-          "postgres_changes",
-          {
-            event: "*",
-            schema: "public",
-            table: "player",
-            filter: `id=eq.${playerId}`,
-          },
-          (player: any) => {
-            console.log("Player cash status updated:", player.new);
-            setBalance(player.new?.balance || 0);
-            fetchPlayers(parseInt(gameId));
-          }
-        )
-        .subscribe((status: string, err: any) => {
-          if (status === "SUBSCRIBED") {
-            console.log("Subscription successful");
-          } else {
-            if (err) console.error("Subscription error:", err);
-          }
-        });
-
-      setChannel(newChannel);
-    };
-
-    subscribeToCashStatus();
-
-    return () => {
-      if (channel) {
-        console.log("Removing Supabase channel...");
-        channel.unsubscribe();
-      }
-    };
-  }, [gameId, playerId, channel]);
-
-  const fetchPlayers = async (gameId: number) => {
-    const result = await getPlayersInGame(gameId);
-    console.log("result of fetch players", result);
-    setPlayers(result);
-  };
+    if (getPlayer?.isHost !== undefined) setIsHost(getPlayer.isHost);
+    if (getPlayer?.balance !== undefined) setBalance(getPlayer.balance);
+    if (endGameStatus === true) setGameStatus(true);
+  }, [getPlayer]);
 
   useEffect(() => {
-    if (gameId && playerId) {
-      checkIfUserIsHost(parseInt(gameId), parseInt(playerId));
-    }
-  }, [gameId, playerId]);
-
-  useEffect(() => {
-    if (gameId) fetchPlayers(parseInt(gameId));
-  }, [gameId]);
-
-  const handleViewTransactions = (trx: any) => {
-    setShowViewTransactionsModal(true);
-    setTransactions(trx);
-  };
+    if (allPlayers) setPlayers(allPlayers);
+  }, [allPlayers]);
 
   const handleSend =
     (
-      sender: number | null,
-      recipient: number,
+      sender: Id<"players">,
+      recipient: Id<"players">,
       amount: number,
       description?: string
     ) =>
@@ -127,100 +70,105 @@ const RoomPageContent: React.FC = () => {
         return;
       }
       try {
-        await transferMoney(
-          parseInt(gameId),
-          recipient,
-          sender,
+        await transferMoney({
+          gameId: gameId as Id<"games">,
+          toPlayerId: recipient,
+          fromPlayerId: sender,
           amount,
-          description
-        );
-        const recipientName = players.find((p) => p.id === recipient)?.name;
-        if (sender === parseInt(bankId)) {
-          if (recipient === parseInt(playerId))
-            updateCashBalance(parseInt(gameId), parseInt(playerId));
-        } else updateCashBalance(parseInt(gameId), sender);
-        if (sender === parseInt(bankId)) {
-          setSnackbarMessage(`$${amount} sent to ${recipientName} from BANK`);
-        } else setSnackbarMessage(`$${amount} sent to ${recipientName}`);
+          description,
+        });
 
+        setSnackbarMessage(`$${amount} sent successfully`);
         setTimeout(() => setSnackbarMessage(""), 5000);
       } catch (error: any) {
         console.log("ERROR IN CASH TRANSFER", error);
-
-        setSnackbarMessage(error);
+        setSnackbarMessage(error.message);
       }
     };
 
+  function handleViewTransactions(trx: any): void {
+    setShowViewTransactionsModal(true);
+    setTransactions(trx);
+  }
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-800 via-green-700 to-emerald-900 flex flex-col">
-      {isHost === true ? (
-        <HostUI
-          bankId={bankId}
-          gameId={gameId}
-          playerName={playerName || ""}
-          balance={balance}
-          onViewTransactions={handleViewTransactions}
-          setShowModal={setShowSendMoneyModal}
-          setShowViewTransactionsModal={setShowViewTransactionsModal}
-        />
-      ) : isHost === false ? (
-        <PlayerUI
-          bankId={bankId}
-          hostName={hostName}
-          gameId={gameId}
-          playerId={playerId}
-          playerName={playerName}
-          balance={balance}
-          onViewTransactions={handleViewTransactions}
-          setShowModal={setShowSendMoneyModal}
-          setShowViewTransactionsModal={setShowViewTransactionsModal}
-        />
+      {gameStatus === false ? (
+        <>
+          {isHost === true ? (
+            <HostUI
+              bankId={bankId}
+              gameId={gameId}
+              playerName={playerName || ""}
+              balance={balance}
+              onViewTransactions={handleViewTransactions}
+              setShowModal={setShowSendMoneyModal}
+              setShowViewTransactionsModal={setShowViewTransactionsModal}
+            />
+          ) : isHost === false ? (
+            <PlayerUI
+              bankId={bankId}
+              hostName={hostName}
+              gameId={gameId}
+              playerId={playerId}
+              playerName={playerName}
+              balance={balance}
+              onViewTransactions={handleViewTransactions}
+              setShowModal={setShowSendMoneyModal}
+              setShowViewTransactionsModal={setShowViewTransactionsModal}
+            />
+          ) : (
+            <div className="flex flex-col items-center justify-center h-full">
+              <h1 className="text-4xl font-bold text-white mb-4">Loading...</h1>
+              <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-white"></div>
+            </div>
+          )}
+
+          {showSendMoneyModal && (
+            <SendMoneyModal
+              isHost={isHost}
+              bankId={bankId as Id<"players">}
+              senderName={playerName}
+              senderId={playerId as Id<"players">}
+              players={players}
+              onClose={() => setShowSendMoneyModal(false)}
+              onSend={(
+                sender: Id<"players">,
+                recipient: Id<"players">,
+                amount,
+                description
+              ) => handleSend(sender, recipient, amount, description)()}
+            />
+          )}
+
+          {showViewTransactionsModal && (
+            <ViewHostTransactionsModal
+              transactions={transactions}
+              onClose={() => setShowViewTransactionsModal(false)}
+              currentPlayerId={parseInt(playerId ?? "0")}
+            />
+          )}
+
+          {snackbarMessage && (
+            <div
+              className="fixed top-2 left-1/2 transform -translate-x-1/2 bg-blue-600 text-white text-md text-bold py-2 px-4 rounded-md shadow-lg capitalize"
+              style={{ width: "90vw", textAlign: "center" }}
+            >
+              {snackbarMessage}
+            </div>
+          )}
+          <footer className="text-center py-6 px-6">
+            <div className="flex items-center justify-center gap-2 text-green-200">
+              <span>Made with</span>
+              <Heart size={16} className="text-red-400 fill-current" />
+              <span>
+                by <span className="font-semibold text-white">Akkiei</span>
+              </span>
+            </div>
+          </footer>
+        </>
       ) : (
-        <div className="flex flex-col items-center justify-center h-full">
-          <h1 className="text-4xl font-bold text-white mb-4">Loading...</h1>
-          <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-white"></div>
-        </div>
+        <EndGamePage />
       )}
-
-      {showSendMoneyModal && (
-        <SendMoneyModal
-          isHost={isHost}
-          bankId={parseInt(bankId)}
-          senderName={playerName}
-          senderId={parseInt(playerId ?? "0")}
-          players={players}
-          onClose={() => setShowSendMoneyModal(false)}
-          onSend={(sender, recipient, amount, description) =>
-            handleSend(sender, recipient, amount, description)()
-          }
-        />
-      )}
-
-      {showViewTransactionsModal && (
-        <ViewHostTransactionsModal
-          transactions={transactions}
-          onClose={() => setShowViewTransactionsModal(false)}
-          currentPlayerId={parseInt(playerId ?? "0")}
-        />
-      )}
-
-      {snackbarMessage && (
-        <div
-          className="fixed top-2 left-1/2 transform -translate-x-1/2 bg-blue-600 text-white text-md text-bold py-2 px-4 rounded-md shadow-lg capitalize"
-          style={{ width: "90vw", textAlign: "center" }}
-        >
-          {snackbarMessage}
-        </div>
-      )}
-      <footer className="text-center py-6 px-6">
-        <div className="flex items-center justify-center gap-2 text-green-200">
-          <span>Made with</span>
-          <Heart size={16} className="text-red-400 fill-current" />
-          <span>
-            by <span className="font-semibold text-white">Akkiei</span>
-          </span>
-        </div>
-      </footer>
     </div>
   );
 };

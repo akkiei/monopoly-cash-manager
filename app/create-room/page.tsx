@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import React, { useState } from "react";
-import { CreateGameAPI } from "@/api";
 import { useRouter } from "next/navigation";
+import { useMutation } from "convex/react";
+import { api } from "@/convex/_generated/api"; // adjust path if needed
 
 const CreateGame: React.FC = () => {
   const [hostName, setHostName] = useState("");
@@ -12,25 +13,32 @@ const CreateGame: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
+  const createGame = useMutation(api.functions.createGame.createGame);
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (validateForm()) {
-      setLoading(true);
-      try {
-        const { playerData, bankData } = await CreateGameAPI(
-          hostName,
-          Number(startingCash)
+    if (!validateForm()) return;
+
+    setLoading(true);
+    try {
+      const result = await createGame({
+        hostName,
+        startingMoney: Number(startingCash),
+      });
+
+      // update gameId in localstorage
+
+      if (result?.player && result?.bank) {
+        localStorage.setItem("uniqueGameId", result.uniqueGameId);
+        router.push(
+          `/room?gameId=${result.gameId}&hostName=${hostName}&startingCash=${startingCash}&playerName=${hostName}&playerId=${result.player}&bankId=${result.bank}`
         );
-        if (playerData && bankData) {
-          router.push(
-            `/room?gameId=${playerData.game_id}&hostName=${hostName}&startingCash=${startingCash}&playerName=${hostName}&playerId=${playerData.id}&bankId=${bankData.id}`
-          );
-        }
-      } catch (error) {
-        setError("Failed to create game. Please try again.");
-      } finally {
-        setLoading(false);
       }
+    } catch (err) {
+      console.error(err);
+      setError("Failed to create game. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -81,7 +89,6 @@ const CreateGame: React.FC = () => {
               onChange={(e) => setHostName(e.target.value)}
               className="p-3 border border-gray-300 rounded-md w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
               required
-              aria-label="Host Name"
               placeholder="Enter your name"
             />
           </div>
@@ -99,7 +106,6 @@ const CreateGame: React.FC = () => {
               onChange={(e) => setStartingCash(e.target.value)}
               className="p-3 border border-gray-300 rounded-md w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
               required
-              aria-label="Starting Money"
               placeholder="Enter starting cash"
               inputMode="numeric"
             />

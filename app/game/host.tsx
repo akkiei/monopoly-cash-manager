@@ -4,9 +4,11 @@ import React, { useEffect, useState } from "react";
 import PlayerList from "@/components/game/playerList";
 import SendMoneyButton from "@/components/game/sendMoney";
 import ViewTransactionsButton from "@/components/game/listTransactions";
-import { getAllTransactions } from "@/api/inGame";
 import EndgameButton from "@/components/game/endGameButton";
 import { useRouter } from "next/navigation";
+import { api } from "@/convex/_generated/api";
+import { useMutation, useQuery } from "convex/react";
+import { Id } from "@/convex/_generated/dataModel";
 
 interface HostUIProps {
   bankId: string;
@@ -29,70 +31,32 @@ const BankerPage: React.FC<HostUIProps> = ({
 }) => {
   const [showEndGameModal, setShowEndGameModal] = useState(false);
   const router = useRouter();
-  const numericGameId = React.useMemo(() => {
-    const parsed = parseInt(gameId);
-    return !isNaN(parsed) ? parsed : null;
-  }, [gameId]);
+
+  const transactions = useQuery(api.functions.transactions.getAllTransactions, {
+    gameId: gameId as Id<"games">,
+  });
+  const endGameStatus = useMutation(api.functions.game.endGame);
 
   const handleSendMoney = () => {
     setShowModal(true);
-    console.log("Send Money button clicked");
   };
 
   const handleEndGame = () => {
     setShowEndGameModal(true);
-    console.log("End Game button clicked");
   };
 
-  const confirmEndGame = () => {
+  const confirmEndGame = async () => {
     setShowEndGameModal(false);
-    console.log("Game ended successfully");
-    // Add logic to end the game here
-    router.push('/end-game?gameId=' + gameId + '&bankId=' + bankId);
+    await endGameStatus({ gameId: gameId as Id<"games"> });
+    router.push(`/end-game?gameId=${gameId}&bankId=${bankId}`);
   };
 
-  const cancelEndGame = () => {
-    setShowEndGameModal(false);
-    console.log("End Game canceled");
-  };
-
-  const getTransactions = async () => {
-    if (!numericGameId) {
-      console.error("Invalid game ID for fetching transactions");
-      return [];
-    }
-
-    try {
-      const transactions = await getAllTransactions(numericGameId);
-      if (transactions) {
-        console.log("Transactions fetched successfully:", transactions);
-        return transactions;
-      } else {
-        console.error("Failed to fetch transactions");
-        return [];
-      }
-    } catch (error) {
-      console.error("Error fetching transactions:", error);
-      return [];
+  const handleViewTransactions = () => {
+    if (transactions) {
+      setShowViewTransactionsModal(true);
+      onViewTransactions(transactions);
     }
   };
-
-  const handleViewTransactions = async () => {
-    setShowViewTransactionsModal(true);
-    const transactions = await getTransactions();
-    onViewTransactions(transactions);
-    console.log("View Transactions button clicked");
-  };
-
-  // Debug logging
-  useEffect(() => {
-    console.log(
-      "BankerPage - gameId:",
-      gameId,
-      "numericGameId:",
-      numericGameId
-    );
-  }, [gameId, numericGameId]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-800 via-green-700 to-emerald-900 flex flex-col">
@@ -101,21 +65,15 @@ const BankerPage: React.FC<HostUIProps> = ({
           <h1 className="text-4xl md:text-6xl font-bold text-white mb-4 drop-shadow-lg leading-tight">
             Banker Dashboard
           </h1>
-          {playerName && (
-            <h2 className="text-md md:text-2xl font-semibold text-green-100">
-              You are the host of this game
-            </h2>
-          )}
-          <h2 className="text-xl md:text-2xl font-semibold text-yellow-400">
-            Balance: ${balance?.toLocaleString()}
+          <h2 className="text-md md:text-2xl font-semibold text-green-100">
+            You are the host of this game
           </h2>
-          {!numericGameId && (
-            <p className="text-red-300 mt-2">Invalid Game ID: {gameId}</p>
-          )}
+          <h2 className="text-xl md:text-2xl font-semibold text-yellow-400">
+            Balance: ${balance.toLocaleString()}
+          </h2>
         </div>
 
-        {/* Pass the validated numeric game ID */}
-        <PlayerList gameId={numericGameId} bankId={parseInt(bankId)} />
+        <PlayerList gameId={gameId} bankId={bankId} />
 
         <div className="w-full max-w-md space-y-4 mt-8">
           <SendMoneyButton onClick={handleSendMoney} />
@@ -142,7 +100,7 @@ const BankerPage: React.FC<HostUIProps> = ({
                 End Game
               </button>
               <button
-                onClick={cancelEndGame}
+                onClick={() => setShowEndGameModal(false)}
                 className="bg-gray-300 text-gray-800 py-2 px-4 rounded-md hover:bg-gray-400"
               >
                 Cancel
