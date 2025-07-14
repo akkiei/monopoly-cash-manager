@@ -16,6 +16,8 @@ const EndGame: React.FC = () => {
   });
   const deleteGame = useMutation(api.functions.game.deleteGame);
 
+  const [secondsLeft, setSecondsLeft] = React.useState(15);
+
   const handleGoToMainPage = async () => {
     try {
       if (gameId) {
@@ -34,7 +36,20 @@ const EndGame: React.FC = () => {
   useEffect(() => {
     setTimeout(() => {
       handleGoToMainPage();
-    }, 10000);
+    }, 15000);
+  }, []);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev === 1) {
+          clearInterval(interval);
+        }
+        return Math.max(prev - 1, 0);
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
   }, []);
 
   return (
@@ -87,7 +102,7 @@ const EndGame: React.FC = () => {
         Go to Main Page
       </button>
       <span className="font-semibold text-gray-700 py-3">
-        Redirecting in 10 seconds...
+        Redirecting in {secondsLeft} seconds...
       </span>
     </div>
   );

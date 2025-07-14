@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import SendMoneyButton from "@/components/game/sendMoney";
 import ViewTransactionsButton from "@/components/game/listTransactions";
-import { Heart } from "lucide-react";
+import { Ban } from "lucide-react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
@@ -84,6 +84,13 @@ const PlayerPage: React.FC<PlayerUIProps> = ({
     }
   };
 
+  const playerData = useQuery(
+    api.functions.player.getPlayerData,
+    playerId && gameId
+      ? { playerId: playerId as Id<"players">, gameId: gameId as Id<"games"> }
+      : "skip"
+  );
+
   useEffect(() => {
     if (liveGameStatus === true) {
       handleEndGame();
@@ -91,6 +98,29 @@ const PlayerPage: React.FC<PlayerUIProps> = ({
     setGameStatus(liveGameStatus ?? false);
   }, [liveGameStatus]);
 
+  useEffect(() => {
+    if (playerData === null) {
+      setTimeout(() => {
+        router.replace("/");
+      }, 10000);
+    }
+  }, [playerData, router]);
+
+  if (playerData === null) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-green-800 via-green-700 to-emerald-900">
+        <div className="bg-white/90 rounded-xl shadow-xl p-8 flex flex-col items-center">
+          <Ban size={48} className="text-red-500 mb-4" />
+          <h1 className="text-2xl font-bold text-red-600 mb-2">
+            User Not Found or Kicked Out
+          </h1>
+          <p className="text-gray-700 mb-4 text-center">
+            Your player session could not be found. Redirecting to home...
+          </p>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className=" bg-gradient-to-br from-green-800 via-green-700 to-emerald-900 flex flex-col">
       <div className="flex flex-col items-center px-6 pt-12 mx-auto">

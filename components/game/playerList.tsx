@@ -4,14 +4,19 @@ import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import React from "react";
 import { Id } from "@/convex/_generated/dataModel";
-import { WifiHigh, WifiOff } from "lucide-react";
+import { WifiHigh, WifiOff, Ban } from "lucide-react";
 
 interface PlayerListProps {
   gameId: string;
   bankId: string;
+  onKickPlayer: (playerId: Id<"players">, playerName: string) => void;
 }
 
-const PlayerList: React.FC<PlayerListProps> = ({ gameId, bankId }) => {
+const PlayerList: React.FC<PlayerListProps> = ({
+  gameId,
+  bankId,
+  onKickPlayer,
+}) => {
   const convexGameId = gameId?.toString() as Id<"games"> | undefined;
 
   const players = useQuery(
@@ -57,6 +62,11 @@ const PlayerList: React.FC<PlayerListProps> = ({ gameId, bankId }) => {
                     <WifiHigh size={16} className="text-green-500" />
                   )}
                 </span>
+                {!player.isHost && player._id !== bankId?.toString() && (
+                  <button onClick={() => onKickPlayer(player._id, player.name)}>
+                    <Ban color="red" />
+                  </button>
+                )}
                 <span className="font-semibold text-green-600">
                   ${player.balance.toLocaleString()}
                 </span>
@@ -73,8 +83,7 @@ const PlayerList: React.FC<PlayerListProps> = ({ gameId, bankId }) => {
       </ul>
 
       <div className="text-xs text-gray-400 mt-4 text-center">
-        Game ID: {localStorage.getItem("uniqueGameId") || gameId} |{" "}
-        {players?.length || 0} player{players?.length !== 1 ? "s" : ""}
+        Game ID: {localStorage.getItem("uniqueGameId") || gameId}
       </div>
     </div>
   );

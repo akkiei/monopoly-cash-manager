@@ -110,3 +110,10 @@ export const deleteGame = mutation({
     await ctx.db.delete(gameId);
   },
 });
+
+export const kickPlayer = mutation({
+  args: { playerId: v.id("players") },
+  handler: async (ctx, args) => {
+    await ctx.db.delete(args.playerId);
+  },
+});

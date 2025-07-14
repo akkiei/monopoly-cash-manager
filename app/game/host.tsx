@@ -30,6 +30,13 @@ const BankerPage: React.FC<HostUIProps> = ({
   setShowViewTransactionsModal,
 }) => {
   const [showEndGameModal, setShowEndGameModal] = useState(false);
+
+  const [kickModalOpen, setKickModalOpen] = useState(false);
+  const [playerToKick, setPlayerToKick] = useState<null | {
+    id: Id<"players">;
+    name: string;
+  }>(null);
+
   const router = useRouter();
 
   const transactions = useQuery(api.functions.transactions.getAllTransactions, {
@@ -57,6 +64,15 @@ const BankerPage: React.FC<HostUIProps> = ({
       onViewTransactions(transactions);
     }
   };
+  const kickPlayer = useMutation(api.functions.game.kickPlayer);
+
+  const handleKickPlayer = async (playerId: Id<"players">) => {
+    try {
+      await kickPlayer({ playerId });
+    } catch (err) {
+      alert("Failed to kick player.");
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-800 via-green-700 to-emerald-900 flex flex-col">
@@ -73,7 +89,14 @@ const BankerPage: React.FC<HostUIProps> = ({
           </h2>
         </div>
 
-        <PlayerList gameId={gameId} bankId={bankId} />
+        <PlayerList
+          gameId={gameId}
+          bankId={bankId}
+          onKickPlayer={(id, name) => {
+            setPlayerToKick({ id, name });
+            setKickModalOpen(true);
+          }}
+        />
 
         <div className="w-full max-w-md space-y-4 mt-8">
           <SendMoneyButton onClick={handleSendMoney} />
@@ -101,6 +124,41 @@ const BankerPage: React.FC<HostUIProps> = ({
               </button>
               <button
                 onClick={() => setShowEndGameModal(false)}
+                className="bg-gray-300 text-gray-800 py-2 px-4 rounded-md hover:bg-gray-400"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {kickModalOpen && playerToKick && (
+        <div className="fixed inset-0 flex items-center justify-center backdrop-blur-xs z-50">
+          <div className="bg-white rounded-lg shadow-lg p-6 w-full max-w-sm">
+            <h2 className="text-xl font-semibold text-gray-700 mb-4 capitalize">
+              Remove {playerToKick.name}
+            </h2>
+            <p className="text-gray-700 mb-6">
+              Are you sure you want to kick{" "}
+              <span className="font-semibold">{playerToKick.name}</span> from
+              the game?
+            </p>
+            <div className="flex justify-between">
+              <button
+                onClick={async () => {
+                  await handleKickPlayer(playerToKick.id);
+                  setKickModalOpen(false);
+                  setPlayerToKick(null);
+                }}
+                className="bg-red-600 text-white py-2 px-4 rounded-md hover:bg-red-700"
+              >
+                Kick
+              </button>
+              <button
+                onClick={() => {
+                  setKickModalOpen(false);
+                  setPlayerToKick(null);
+                }}
                 className="bg-gray-300 text-gray-800 py-2 px-4 rounded-md hover:bg-gray-400"
               >
                 Cancel
